@@ -12,6 +12,31 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.4.5"
+    "@astrojs/react": "^7.1.2",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.15",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@lezer/highlight": "^1.2.5",
+    "@nanostores/react": "^2.0.1",
+    "@tailwindcss/vite": "^4.3.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "astro": "^7.4.5",
+    "codemirror": "^6.0.2",
+    "idb": "^8.0.4",
+    "katex": "^0.19.1",
+    "mathlive": "^0.111.4",
+    "nanostores": "^1.5.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.4"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.8"
   }
 }

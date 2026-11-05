@@ -1,0 +1,16 @@
+---
+// The editor now lives at "/". Keep old links (bookmarks, ?load=id, #eq= share links) working.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="/" />
+    <title>Redirecting…</title>
+    <script is:inline>location.replace("/" + location.search + location.hash);</script>
+    <noscript><meta http-equiv="refresh" content="0; url=/" /></noscript>
+  </head>
+  <body><a href="/">Open the editor</a></body>
+</html>

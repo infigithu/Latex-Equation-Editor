@@ -1,0 +1,13 @@
+---
+import Layout from "../layouts/Layout.astro";
+import SymbolsApp from "../components/symbols/SymbolsApp.tsx";
+---
+
+<Layout
+  title="LaTeX symbols & commands cheat sheet"
+  titleKey="title.symbols"
+  description="Searchable LaTeX symbol reference, organised by category: Greek letters, operators, relations, arrows, calculus, physics, chemistry and more. Click any symbol to copy its code."
+>
+  <!-- Server-rendered for search engines and a fast first paint, then hydrated. -->
+  <SymbolsApp client:load />
+</Layout>

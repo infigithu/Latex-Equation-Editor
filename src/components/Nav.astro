@@ -1,0 +1,51 @@
+---
+import LanguagePicker from "./LanguagePicker.tsx";
+
+const path = Astro.url.pathname;
+const links = [
+  { href: "/", label: "Editor", key: "nav.editor" },
+  { href: "/library", label: "Library", key: "nav.library" },
+  { href: "/symbols", label: "Symbols", key: "nav.symbols" },
+  { href: "/examples", label: "Examples", key: "nav.examples" },
+];
+---
+
+<header class="sticky top-0 z-30 border-b border-hairline bg-canvas/90 backdrop-blur">
+  <div class="mx-auto flex h-14 max-w-[1200px] items-center gap-2 px-4 sm:gap-4 sm:px-6">
+    <a href="/" class="flex shrink-0 items-center gap-2 font-semibold tracking-tight text-ink" aria-label="Latex Equation Editor">
+      <span class="grid h-6 w-6 place-items-center rounded-sm bg-ink font-mono text-[13px] text-on-ink">∑</span>
+      <span class="hidden md:inline">Latex Equation Editor</span>
+    </a>
+    <!-- Links scroll sideways on narrow screens (long labels in some languages); the
+         buttons stay outside the scroller so the language menu is never clipped. -->
+    <nav class="no-scrollbar min-w-0 flex-1 overflow-x-auto">
+      <div class="ml-auto flex w-max items-center gap-0.5 sm:gap-1">
+        {links.map((l) => (
+          <a
+            href={l.href}
+            aria-current={(l.href === "/" ? path === "/" || path.startsWith("/editor") : path.startsWith(l.href)) ? "page" : undefined}
+            data-i18n={l.key}
+            class="whitespace-nowrap rounded-full px-2 py-2 text-[13px] text-body hover:bg-hairline-soft aria-[current=page]:text-ink sm:px-3 sm:text-[14px]"
+          >{l.label}</a>
+        ))}
+      </div>
+    </nav>
+    <div class="flex shrink-0 items-center gap-1.5">
+      <button id="theme-toggle" type="button" class="btn w-10 !px-0" aria-label="Toggle dark mode" data-i18n-label="nav.theme">◐</button>
+      <!-- top-right: flag-only language button (size reserved so nothing shifts while it loads) -->
+      <div class="h-8 w-10">
+        <LanguagePicker client:only="react" />
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  // Applies the saved language to [data-i18n] labels across the page.
+  import "../lib/i18n";
+  document.getElementById("theme-toggle")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("lee:theme", next); } catch {}
+  });
+</script>

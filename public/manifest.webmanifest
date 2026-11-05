@@ -1,0 +1,10 @@
+{
+  "name": "Latex Equation Editor",
+  "short_name": "LaTeX Editor",
+  "description": "Write LaTeX, preview live, edit the math, copy anywhere.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#fafafa",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

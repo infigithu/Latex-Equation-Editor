@@ -1,0 +1,243 @@
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useStore } from "@nanostores/react";
+import { $currentId, $latex, $macros, initStore, parseMacros } from "../../lib/store";
+import { getEquation, saveEquation } from "../../lib/db";
+import { renderLatex } from "../../lib/render";
+import { shareUrl } from "../../lib/share";
+import { useT } from "../../lib/useT";
+import CodePane, { type CodePaneHandle } from "./CodePane";
+import PreviewPane from "./PreviewPane";
+import SymbolPalette from "./SymbolPalette";
+import CopyMenu from "./CopyMenu";
+import Splitter from "./Splitter";
+
+const LAYOUT_KEY = "lee:layout";
+const DEFAULT_SIZE = { code: 400, palette: 340, visual: 220 };
+const setLatex = (v: string) => $latex.set(v);
+
+function CopyCodeButton({ latex, onCopied }: { latex: string; onCopied: () => void }) {
+  const { t } = useT();
+  const [done, setDone] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <button
+      type="button"
+      className="grid h-7 w-7 place-items-center rounded-sm text-mute transition-colors hover:bg-hairline-soft hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+      aria-label={done ? t("pane.copied") : t("pane.copyCode")}
+      title={done ? t("pane.copied") : t("pane.copyCode")}
+      disabled={!latex.trim()}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(latex);
+          setDone(true);
+          onCopied();
+          clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => setDone(false), 1600);
+        } catch { /* clipboard blocked */ }
+      }}
+    >
+      {done ? (
+        <svg viewBox="0 0 16 16" className="h-4 w-4 text-ink" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+      ) : (
+        <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true"><rect x="5.25" y="5.25" width="8" height="8" rx="1.75" /><path d="M10.75 5.25V3.5a1.25 1.25 0 0 0-1.25-1.25H3.5A1.25 1.25 0 0 0 2.25 3.5v6a1.25 1.25 0 0 0 1.25 1.25h1.75" /></svg>
+      )}
+    </button>
+  );
+}
+
+function IconButton({ label, onClick, children, className = "grid" }: { label: string; onClick: () => void; children: React.ReactNode; className?: string }) {
+  return (
+    <button
+      type="button"
+      className={`${className} h-6 w-6 place-items-center rounded-[4px] text-mute transition-colors hover:bg-hairline-soft hover:text-ink`}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+    </button>
+  );
+}
+
+export default function EditorApp() {
+  const { t } = useT();
+  const latex = useStore($latex);
+  const macrosSrc = useStore($macros);
+  const currentId = useStore($currentId);
+  const [ready, setReady] = useState(false);
+  const [title, setTitle] = useState("");
+  const [toast, setToast] = useState("");
+  const [macrosOpen, setMacrosOpen] = useState(false);
+  const code = useRef<CodePaneHandle | null>(null);
+  const toastTimer = useRef<number>(0);
+  const [size, setSize] = useState(DEFAULT_SIZE);
+
+  useEffect(() => {
+    initStore();
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null");
+      if (saved && typeof saved === "object") setSize((s) => ({ ...s, ...saved }));
+    } catch { /* ignore */ }
+    const id = new URLSearchParams(location.search).get("load");
+    (async () => {
+      if (id) {
+        const e = await getEquation(id);
+        if (e) { $latex.set(e.latex); $currentId.set(e.id); setTitle(e.title); }
+      }
+      setReady(true);
+    })();
+    return () => clearTimeout(toastTimer.current);
+  }, []);
+
+  // Persist pane sizes once dragging settles, not on every pointermove.
+  useEffect(() => {
+    if (!ready) return;
+    const id = window.setTimeout(() => {
+      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(size)); } catch { /* ignore */ }
+    }, 300);
+    return () => clearTimeout(id);
+  }, [size, ready]);
+
+  const macros = useMemo(() => parseMacros(macrosSrc), [macrosSrc]);
+  // Render the output from a deferred copy so a long equation can't block typing:
+  // React renders the preview in the background and drops stale renders.
+  const deferredLatex = useDeferredValue(latex);
+  const result = useMemo(() => renderLatex(deferredLatex, macros, true), [deferredLatex, macros]);
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), 2200);
+  }, []);
+  async function save() {
+    const rec = await saveEquation({ id: currentId ?? undefined, latex, title });
+    $currentId.set(rec.id);
+    notify(t("editor.saved"));
+  }
+  function newEq() {
+    $currentId.set(null);
+    $latex.set("");
+    setTitle("");
+    history.replaceState(null, "", "/");
+  }
+
+  // One listener for the page's lifetime; it always calls the latest save().
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveRef.current(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const resize = (k: keyof typeof DEFAULT_SIZE, px: number) => setSize((s) => (s[k] === px ? s : { ...s, [k]: px }));
+  const reset = (k: keyof typeof DEFAULT_SIZE) => resize(k, DEFAULT_SIZE[k]);
+  const insertSymbol = useCallback((text: string) => code.current?.insert(text), []);
+  const registerCode = useCallback((h: CodePaneHandle) => { code.current = h; }, []);
+
+  if (!ready) return <div className="grid h-[60vh] place-items-center text-mute">{t("editor.loading")}</div>;
+
+  const vw = typeof window === "undefined" ? 1400 : window.innerWidth;
+  const vh = typeof window === "undefined" ? 900 : window.innerHeight;
+
+  return (
+    <div
+      className="mx-auto flex w-full max-w-[1800px] flex-col gap-3 px-3 py-3 sm:px-4 lg:h-[calc(100dvh-57px)]"
+      style={{ "--w-code": `${size.code}px`, "--w-pal": `${size.palette}px`, "--h-vis": `${size.visual}px` } as React.CSSProperties}
+    >
+      <div className="relative z-30 flex flex-wrap items-center gap-2">
+        {/* Title field and document actions share one bar. */}
+        <div className="flex h-8 min-w-[220px] flex-1 items-center rounded-sm border border-hairline bg-elevated transition-colors focus-within:border-ink/40 sm:max-w-md">
+          <svg viewBox="0 0 16 16" className="ml-2.5 h-3.5 w-3.5 shrink-0 text-faint" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 2.25H4.5A1.25 1.25 0 0 0 3.25 3.5v9a1.25 1.25 0 0 0 1.25 1.25h7a1.25 1.25 0 0 0 1.25-1.25V6L9 2.25Z" /><path d="M9 2.25V6h3.75" /></svg>
+          <input
+            className="h-full min-w-0 flex-1 bg-transparent px-2 text-[14px] text-ink outline-none placeholder:text-faint"
+            placeholder={t("editor.titlePh")}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            aria-label={t("editor.titleAria")}
+          />
+          <span className="h-4 w-px shrink-0 bg-hairline" aria-hidden="true" />
+          <div className="flex shrink-0 items-center gap-0.5 px-1">
+            <IconButton label={t("editor.new")} onClick={newEq}>
+              <path d="M8 3.25v9.5M3.25 8h9.5" />
+            </IconButton>
+            <IconButton label={t("editor.share")} onClick={async () => { try { await navigator.clipboard.writeText(shareUrl(latex)); notify(t("editor.shareCopied")); } catch { /* clipboard blocked */ } }}>
+              <path d="M6.75 9.25a2.75 2.75 0 0 0 3.9.05l1.9-1.9a2.75 2.75 0 0 0-3.9-3.9l-.85.85" /><path d="M9.25 6.75a2.75 2.75 0 0 0-3.9-.05l-1.9 1.9a2.75 2.75 0 0 0 3.9 3.9l.85-.85" />
+            </IconButton>
+            <IconButton label={t("editor.resetLayoutTitle")} onClick={() => setSize(DEFAULT_SIZE)} className="hidden lg:grid">
+              <rect x="2.25" y="2.75" width="11.5" height="10.5" rx="1.75" /><path d="M6.25 2.75v10.5M6.25 7.75h7.5" />
+            </IconButton>
+          </div>
+        </div>
+        <button className="btn" onClick={save} title="Ctrl/⌘ + S">{currentId ? t("editor.update") : t("editor.save")}</button>
+        <div className="ml-auto flex items-center gap-2">
+          <CopyMenu latex={latex} macros={macros} disabled={!!result.error || !latex.trim()} notify={notify} />
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-0">
+        {/* LaTeX source + custom macros (one card). On mobile it sits below everything else. */}
+        <div className="order-last flex min-h-[260px] min-w-0 flex-col lg:order-none lg:min-h-0 lg:w-(--w-code) lg:shrink-0">
+          <section className="card flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-hairline py-1 pl-4 pr-1.5">
+              <h2 className="eyebrow">{t("pane.code")}</h2>
+              <div className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  className={`flex h-7 items-center gap-1 rounded-sm px-2 text-[12px] font-medium transition-colors hover:bg-hairline-soft hover:text-ink ${macrosOpen ? "bg-hairline-soft text-ink" : "text-mute"}`}
+                  aria-expanded={macrosOpen}
+                  aria-controls="macros-panel"
+                  title={t("macros.title")}
+                  onClick={() => setMacrosOpen((o) => !o)}
+                >
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 2.5 8 6 12.5M10 3.5l3.5 4.5-3.5 4.5" /></svg>
+                  {t("macros.title")}
+                </button>
+                <CopyCodeButton latex={latex} onCopied={() => notify(t("pane.copied"))} />
+              </div>
+            </div>
+            <div className="min-h-[160px] flex-1 overflow-hidden"><CodePane value={latex} onChange={setLatex} register={registerCode} /></div>
+            {result.error && (
+              <p role="alert" className="max-h-28 shrink-0 overflow-auto border-t border-hairline bg-err-bg px-4 py-2 font-mono text-[12px] text-error-deep">{result.error}</p>
+            )}
+            {macrosOpen && (
+              <div id="macros-panel" className="shrink-0 border-t border-hairline px-4 py-3">
+                <p className="text-[12px] text-mute">{t("macros.helpBefore")} <code className="font-mono">\name:expansion</code>. {t("macros.helpAfter")}</p>
+                <textarea className="input mt-2 h-24 w-full resize-y font-mono text-[13px]" value={macrosSrc} onChange={(e) => $macros.set(e.target.value)} aria-label={t("macros.title")} spellCheck={false} />
+              </div>
+            )}
+          </section>
+        </div>
+
+        <Splitter axis="col" dir={1} size={size.code} min={240} max={Math.max(320, vw - 760)} onResize={(n) => resize("code", n)} onReset={() => reset("code")} label={t("split.code")} />
+
+        {/* Visual editor + rendered output */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:gap-0 lg:overflow-y-auto">
+          {/* Height comes from the card inside (--h-vis); the tools drawer opens below it
+              in normal flow and pushes the output card down rather than covering it. */}
+          <div className="relative flex shrink-0 flex-col">
+            <PreviewPane value={latex} onChange={setLatex} />
+          </div>
+          <Splitter axis="row" dir={1} size={size.visual} min={140} max={Math.max(200, vh - 340)} onResize={(n) => resize("visual", n)} onReset={() => reset("visual")} label={t("split.visual")} />
+          <section className="card flex min-h-[180px] flex-1 flex-col overflow-hidden lg:min-h-[160px]">
+            <h2 className="eyebrow border-b border-hairline px-4 py-2">{t("pane.output")}</h2>
+            <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-4 text-[28px] text-ink" aria-live="polite">
+              {result.html ? <div dangerouslySetInnerHTML={{ __html: result.html }} /> : <span className="text-base text-faint">{result.error ? t("pane.fixError") : t("pane.startTyping")}</span>}
+            </div>
+          </section>
+        </div>
+
+        <Splitter axis="col" dir={-1} size={size.palette} min={260} max={Math.max(360, vw - 760)} onResize={(n) => resize("palette", n)} onReset={() => reset("palette")} label={t("split.palette")} />
+
+        <div className="flex h-[520px] min-w-0 flex-col lg:h-auto lg:min-h-0 lg:w-(--w-pal) lg:shrink-0">
+          <SymbolPalette onInsert={insertSymbol} />
+        </div>
+      </div>
+
+      <div role="status" className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-on-ink transition-opacity ${toast ? "opacity-100" : "pointer-events-none opacity-0"}`}>{toast}</div>
+    </div>
+  );
+}

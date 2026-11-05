@@ -1,23 +1,55 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+---
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "../styles/global.css";
+import Nav from "../components/Nav.astro";
+import Footer from "../components/Footer.astro";
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+interface Props {
+  title?: string;
+  description?: string;
+  bare?: boolean;
+  /** i18n key for the translated <title> (applied on the client once the language is known) */
+  titleKey?: string;
+}
+const {
+  title = "Latex Equation Editor — write, preview and copy LaTeX",
+  description = "Write LaTeX, preview it live, edit the code or the rendered math, copy it anywhere, and keep every equation in one library. Free and private.",
+  bare = false,
+  titleKey = "title.home",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-title-key={titleKey}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Latex Editor" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <meta name="theme-color" content="#fafafa" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem("lee:theme");
+        if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <Nav />
+    <main class="flex-1"><slot /></main>
+    {!bare && <Footer />}
+  <script is:inline>
+      if ("serviceWorker" in navigator && location.protocol !== "file:" && !location.hostname.match(/^(localhost|127\.)/))
+        addEventListener("load", function () { navigator.serviceWorker.register("/sw.js"); });
+    </script>
+  </body>
+</html>

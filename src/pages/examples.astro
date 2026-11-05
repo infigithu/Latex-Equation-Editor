@@ -1,0 +1,30 @@
+---
+import katex from "katex";
+import "katex/dist/katex.min.css";
+import Layout from "../layouts/Layout.astro";
+import { EXAMPLES } from "../lib/symbols";
+import { encodeEq } from "../lib/share";
+
+const r = (l: string) => katex.renderToString(l, { displayMode: true, throwOnError: false, strict: "ignore", output: "html" });
+---
+
+<Layout title="LaTeX equation examples" titleKey="title.examples" description="Famous equations from math, physics, statistics and chemistry. Open any in the editor.">
+  <div class="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
+    <p class="eyebrow" data-i18n="ex.eyebrow">Examples</p>
+    <h1 class="heading mt-2" data-i18n="ex.heading">Start from a classic</h1>
+    <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {EXAMPLES.map((e) => (
+        <li class="card flex flex-col overflow-hidden">
+          <div class="grid min-h-[120px] place-items-center overflow-x-auto p-4 text-[20px] text-ink" set:html={r(e.latex)} />
+          <div class="flex items-center justify-between gap-2 border-t border-hairline p-3">
+            <div class="min-w-0">
+              <p class="font-medium text-ink" data-i18n-c={e.title}>{e.title}</p>
+              <p class="eyebrow" data-i18n-c={e.tag}>{e.tag}</p>
+            </div>
+            <a class="btn shrink-0" href={`/#eq=${encodeEq(e.latex)}`} data-i18n="ex.open">Open</a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Layout>

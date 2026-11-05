@@ -1,0 +1,36 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { translate } from "../lib/i18n";
+
+// English is rendered on the server; [data-i18n] swaps in the visitor's language.
+const en = (k: Parameters<typeof translate>[1]) => translate("en", k);
+const faqs = [1, 2, 3, 4].map((n) => ({ q: `about.q${n}`, a: `about.a${n}` }) as const);
+const shortcuts = [
+  { keys: "Ctrl/⌘ + S", label: "about.kSave" },
+  { keys: "Ctrl/⌘ + Z", label: "about.kUndo" },
+  { keys: "\\", label: "about.kComplete" },
+] as const;
+---
+
+<Layout title="About — Latex Equation Editor" titleKey="title.about">
+  <div class="mx-auto max-w-[760px] px-4 py-16 sm:px-6">
+    <p class="eyebrow" data-i18n="about.eyebrow">{en("about.eyebrow")}</p>
+    <h1 class="heading mt-2" data-i18n="about.heading">{en("about.heading")}</h1>
+    <p class="mt-4 text-base leading-6" data-i18n="about.intro">{en("about.intro")}</p>
+    <h2 class="subheading mt-12" data-i18n="about.shortcuts">{en("about.shortcuts")}</h2>
+    <ul class="mt-3 space-y-2">
+      {shortcuts.map((s) => (
+        <li><kbd class="font-mono">{s.keys}</kbd> — <span data-i18n={s.label}>{en(s.label)}</span></li>
+      ))}
+    </ul>
+    <h2 class="subheading mt-12" data-i18n="about.faq">{en("about.faq")}</h2>
+    <div class="mt-3 space-y-3">
+      {faqs.map((f) => (
+        <details class="card px-4 py-3">
+          <summary class="cursor-pointer font-medium text-ink" data-i18n={f.q}>{en(f.q)}</summary>
+          <p class="mt-2 leading-5" data-i18n={f.a}>{en(f.a)}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</Layout>

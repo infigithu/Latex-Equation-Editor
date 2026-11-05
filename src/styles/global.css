@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: "Geist Variable", Arial, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink: #171717;
+  --color-body: #4d4d4d;
+  --color-mute: #8f8f8f;
+  --color-faint: #a1a1a1;
+  --color-hairline: #ebebeb;
+  --color-hairline-soft: #f2f2f2;
+  --color-canvas: #fafafa;
+  --color-elevated: #ffffff;
+  --color-link: #0070f3;
+  --color-link-deep: #0761d1;
+  --color-link-soft: #d3e5ff;
+  --color-error: #ee0000;
+  --color-error-deep: #c50000;
+  --color-warning: #f5a623;
+  --color-violet: #7928ca;
+  --color-cyan: #50e3c2;
+  --color-pink: #ff0080;
+  --color-on-ink: #ffffff;
+  --color-err-bg: #fff5f5;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 100px;
+
+  --shadow-whisper: 0 1px 1px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 2px 2px rgba(0, 0, 0, 0.04), 0 8px 16px -4px rgba(0, 0, 0, 0.08);
+
+  --tracking-display: -2.4px;
+  --tracking-heading: -1.28px;
+  --tracking-sub: -0.4px;
+}
+
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink: #ededed;
+  --color-body: #a1a1a1;
+  --color-mute: #8f8f8f;
+  --color-faint: #6b6b6b;
+  --color-hairline: #2e2e2e;
+  --color-hairline-soft: #1f1f1f;
+  --color-canvas: #0a0a0a;
+  --color-elevated: #111111;
+  --color-link-soft: #0b2a52;
+  --color-error-deep: #ff6b6b;
+  --color-on-ink: #0a0a0a;
+  --color-err-bg: #2a1212;
+  --shadow-float: 0 2px 2px rgba(0,0,0,.4), 0 8px 16px -4px rgba(0,0,0,.6);
+}
+:root[data-theme="dark"] .mesh { opacity: .45; }
+:root[data-theme="dark"] .katex-display, :root[data-theme="dark"] .katex { color: var(--color-ink); }
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+  body {
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: var(--color-mute);
+  }
+  .display {
+    font-size: clamp(34px, 6vw, 48px);
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: var(--tracking-display);
+    color: var(--color-ink);
+  }
+  .heading {
+    font-size: clamp(26px, 4vw, 32px);
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: var(--tracking-heading);
+    color: var(--color-ink);
+  }
+  .subheading {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+    letter-spacing: var(--tracking-sub);
+    color: var(--color-ink);
+  }
+  /* Marketing pills */
+  .btn-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: var(--radius-pill);
+    font-size: 16px;
+    font-weight: 500;
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+    border: 1px solid var(--color-ink);
+    transition: opacity 0.15s;
+  }
+  .btn-pill:hover { opacity: 0.85; }
+  .btn-pill.secondary {
+    background: var(--color-elevated);
+    color: var(--color-ink);
+    border-color: var(--color-hairline);
+  }
+  /* App chrome: 6px squares */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    background: var(--color-elevated);
+    color: var(--color-ink);
+    border: 1px solid var(--color-hairline);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--color-hairline-soft); }
+  .btn.primary { background: var(--color-ink); color: var(--color-on-ink); border-color: var(--color-ink); }
+  .btn.primary:hover { opacity: 0.85; background: var(--color-ink); }
+  .btn.danger:hover { color: var(--color-error); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:disabled:hover { background: var(--color-elevated); color: var(--color-ink); }
+  .card {
+    background: var(--color-elevated);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-md);
+  }
+  .input {
+    background: var(--color-elevated);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    color: var(--color-ink);
+    font-size: 14px;
+  }
+  .input::placeholder { color: var(--color-faint); }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 64px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-elevated);
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-on-ink); border-color: var(--color-ink); }
+}
+
+/* Hero mesh gradient: the only decorative element */
+.mesh {
+  background:
+    radial-gradient(40% 50% at 20% 30%, rgba(0, 124, 240, 0.28), transparent 70%),
+    radial-gradient(35% 45% at 50% 20%, rgba(80, 227, 194, 0.28), transparent 70%),
+    radial-gradient(40% 50% at 75% 30%, rgba(121, 40, 202, 0.24), transparent 70%),
+    radial-gradient(35% 45% at 90% 60%, rgba(255, 0, 128, 0.2), transparent 70%),
+    radial-gradient(40% 40% at 40% 70%, rgba(249, 203, 40, 0.22), transparent 70%);
+  filter: blur(30px);
+}
+
+/* Horizontal scrollers (nav links, category chips) without a visible scrollbar. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Symbol tiles: display-mode fallbacks shouldn't add their 1em vertical margin. */
+.math-fit .katex-display { margin: 0; }
+
+/* CodeMirror + MathLive fit */
+.cm-editor { height: 100%; min-height: inherit; font-family: var(--font-mono); font-size: 14px; background: var(--color-elevated); }
+.cm-editor.cm-focused { outline: none; }
+.cm-scroller { font-family: var(--font-mono) !important; }
+math-field {
+  width: 100%;
+  font-size: 28px;
+  border: 0;
+  background: transparent;
+  --hue: 215;
+  --caret-color: var(--color-link);
+  --selection-background-color: var(--color-link-soft);
+}
+math-field::part(container) { padding: 12px; }
+/* Focus is shown on the surrounding card, not as a separate box inside it. */
+math-field:focus, math-field:focus-within, math-field:focus-visible { outline: none; box-shadow: none; }
+/* The editor supplies its own keyboard button (below the box) and tools drawer,
+   so hide MathLive's built-in in-field toggles. Right-click still opens its menu. */
+math-field::part(virtual-keyboard-toggle),
+math-field::part(menu-toggle) { display: none; }
+
+:root[data-theme="dark"] math-field { color: var(--color-ink); --selection-background-color: var(--color-link-soft); }
+:root[data-theme="dark"] .cm-editor { color: var(--color-ink); }
+:root[data-theme="dark"] .cm-gutters { background: var(--color-elevated); color: var(--color-mute); border-right: 1px solid var(--color-hairline); }
