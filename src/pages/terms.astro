@@ -1,0 +1,22 @@
+---
+import DocPage from "../components/DocPage.astro";
+import { CONTACT_EMAIL, LAST_UPDATED } from "../lib/site";
+---
+
+<DocPage title="Terms & Conditions — Latex Equation Editor" eyebrow="Legal" heading="Terms & Conditions" updated={LAST_UPDATED} description="The terms for using Latex Equation Editor, a free online LaTeX equation editor.">
+  <p>By using Latex Equation Editor ("the Service"), you agree to these terms. If you do not agree, please do not use the Service.</p>
+  <h2>Use of the Service</h2>
+  <p>The Service is free for personal, educational and commercial use. You agree not to misuse it, interfere with its operation, attempt to gain unauthorized access, or use automated means to place excessive load on it.</p>
+  <h2>Your content</h2>
+  <p>You own the equations you create. Because they are processed and stored in your browser, we do not have access to them and are not responsible for backing them up. Use the library's JSON export to keep copies.</p>
+  <h2>Intellectual property</h2>
+  <p>The Service's design, text and code are owned by us or our licensors, except for open-source components (such as KaTeX, MathLive, CodeMirror, Astro and Tailwind CSS), which are covered by their own licenses.</p>
+  <h2>No warranty</h2>
+  <p>The Service is provided "as is" and "as available" without warranties of any kind. We do not guarantee that rendering or exports are error-free, so please check important output before publishing or submitting it.</p>
+  <h2>Limitation of liability</h2>
+  <p>To the fullest extent permitted by law, we are not liable for any indirect, incidental or consequential damages, or for loss of data, arising from your use of the Service.</p>
+  <h2>Changes and availability</h2>
+  <p>We may modify, suspend or discontinue any part of the Service, and update these terms at any time. Continued use after changes means you accept the new terms.</p>
+  <h2>Contact</h2>
+  <p>Questions about these terms? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or visit the <a href="/contact">Contact page</a>.</p>
+</DocPage>

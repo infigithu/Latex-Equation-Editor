@@ -1,0 +1,38 @@
+---
+import DocPage from "../components/DocPage.astro";
+import { CONTACT_EMAIL } from "../lib/site";
+---
+
+<DocPage title="Contact Us — Latex Equation Editor" eyebrow="Contact" heading="Contact Us" description="Contact the Latex Equation Editor team with questions, bug reports, feature requests or feedback.">
+  <p>We'd love to hear from you: questions, bug reports, feature ideas or general feedback.</p>
+  <p>Email us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We usually reply within a few business days.</p>
+  <form id="contact-form" class="card space-y-3 p-4" data-email={CONTACT_EMAIL}>
+    <label class="block">Name
+      <input name="name" required class="mt-1 w-full rounded-md border border-hairline bg-transparent px-3 py-2" />
+    </label>
+    <label class="block">Your email
+      <input name="email" type="email" required class="mt-1 w-full rounded-md border border-hairline bg-transparent px-3 py-2" />
+    </label>
+    <label class="block">Message
+      <textarea name="message" rows="6" required class="mt-1 w-full rounded-md border border-hairline bg-transparent px-3 py-2"></textarea>
+    </label>
+    <button type="submit" class="btn primary">Send message</button>
+    <p class="text-sm">This opens your email app with the message prefilled.</p>
+  </form>
+  <h2>Helpful links</h2>
+  <ul>
+    <li><a href="/about">About Us</a></li>
+    <li><a href="/privacy">Privacy Policy</a></li>
+    <li><a href="/terms">Terms &amp; Conditions</a></li>
+  </ul>
+</DocPage>
+
+<script>
+  const f = document.getElementById("contact-form") as HTMLFormElement | null;
+  f?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const d = new FormData(f);
+    const body = `${d.get("message")}\n\n— ${d.get("name")} (${d.get("email")})`;
+    location.href = `mailto:${f.dataset.email}?subject=${encodeURIComponent("Latex Equation Editor feedback")}&body=${encodeURIComponent(body)}`;
+  });
+</script>

@@ -1,0 +1,18 @@
+---
+const links = [
+  { href: "/about", title: "About Us" },
+  { href: "/contact", title: "Contact Us" },
+  { href: "/privacy", title: "Privacy Policy" },
+  { href: "/terms", title: "Terms & Conditions" },
+];
+---
+
+<nav class="border-t border-hairline" aria-label="About this site">
+  <div class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-center gap-x-8 gap-y-2 px-4 py-5 sm:px-6">
+    {links.map((l) => (
+      <a href={l.href} class="group py-1">
+        <span class="block font-medium text-ink group-hover:underline">{l.title}</span>
+      </a>
+    ))}
+  </div>
+</nav>

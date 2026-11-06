@@ -4,6 +4,7 @@ import { renderLatex } from "../../lib/render";
 import { download } from "../../lib/exporters";
 import { parseMacros } from "../../lib/store";
 import { useT } from "../../lib/useT";
+import { confirmDialog, promptDialog } from "../../lib/dialog";
 
 export default function LibraryApp() {
   const { t } = useT();
@@ -29,8 +30,8 @@ export default function LibraryApp() {
     setMsg(t("lib.copied")); setTimeout(() => setMsg(""), 1800);
   }
   async function addTag(e: SavedEquation) {
-    const t = prompt(t("lib.addTag"));
-    if (t?.trim()) { await saveEquation({ ...e, tags: [...new Set([...e.tags, t.trim()])] }); refresh(); }
+    const tag = await promptDialog(t("lib.addTag"));
+    if (tag?.trim()) { await saveEquation({ ...e, tags: [...new Set([...e.tags, tag.trim()])] }); refresh(); }
   }
 
   return (
@@ -83,7 +84,7 @@ export default function LibraryApp() {
                   <a className="btn" href={`/?load=${e.id}`}>{t("lib.edit")}</a>
                   <button className="btn" onClick={() => addTag(e)}>{t("lib.tag")}</button>
                   <button className="btn" onClick={async () => { await duplicateEquation(e.id); refresh(); }}>{t("lib.duplicate")}</button>
-                  <button className="btn danger" onClick={async () => { if (confirm(t("lib.confirmDelete"))) { await deleteEquation(e.id); refresh(); } }}>{t("lib.delete")}</button>
+                  <button className="btn danger" onClick={async () => { if (await confirmDialog(t("lib.confirmDelete"))) { await deleteEquation(e.id); refresh(); } }}>{t("lib.delete")}</button>
                 </div>
               </div>
             </li>

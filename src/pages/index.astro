@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import Footer from "../components/Footer.astro";
 import EditorApp from "../components/editor/EditorApp.tsx";
 import HomeSeoContent from "../components/HomeSeoContent.astro";
+import InfoLinks from "../components/InfoLinks.astro";
 import { faqs } from "../lib/home-faq";
 
 const jsonLd = [
@@ -33,6 +34,7 @@ const jsonLd = [
   bare
 >
   <EditorApp client:only="react" />
+  <InfoLinks />
   <HomeSeoContent />
   <Footer />
 </Layout>

@@ -1,26 +1,28 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import { translate } from "../lib/i18n";
-
-// English is rendered on the server; [data-i18n] swaps in the visitor's language.
-const en = (k: Parameters<typeof translate>[1]) => translate("en", k);
-const shortcuts = [
-  { keys: "Ctrl/⌘ + S", label: "about.kSave" },
-  { keys: "Ctrl/⌘ + Z", label: "about.kUndo" },
-  { keys: "\\", label: "about.kComplete" },
-] as const;
+import DocPage from "../components/DocPage.astro";
 ---
 
-<Layout title="About — Latex Equation Editor" titleKey="title.about" description="How to use the free online LaTeX equation editor: keyboard shortcuts, privacy, exporting LaTeX to PNG and SVG, and answers to common questions.">
-  <div class="mx-auto max-w-[760px] px-4 py-16 sm:px-6">
-    <p class="eyebrow" data-i18n="about.eyebrow">{en("about.eyebrow")}</p>
-    <h1 class="heading mt-2" data-i18n="about.heading">{en("about.heading")}</h1>
-    <p class="mt-4 text-base leading-6" data-i18n="about.intro">{en("about.intro")}</p>
-    <h2 class="subheading mt-12" data-i18n="about.shortcuts">{en("about.shortcuts")}</h2>
-    <ul class="mt-3 space-y-2">
-      {shortcuts.map((s) => (
-        <li><kbd class="font-mono">{s.keys}</kbd> — <span data-i18n={s.label}>{en(s.label)}</span></li>
-      ))}
-    </ul>
-  </div>
-</Layout>
+<DocPage title="About Us — Latex Equation Editor" eyebrow="About Us" heading="A focused editor for LaTeX equations" description="About Latex Equation Editor: a free, private, browser-based LaTeX editor with live preview, PNG/SVG export, a symbol list and a personal equation library.">
+  <p>Latex Equation Editor is a free online tool for writing math. Type LaTeX code or click and edit the rendered equation directly, see the result instantly, then copy it as LaTeX, MathML, PNG or SVG.</p>
+  <h2>Our mission</h2>
+  <p>Math should be easy to write and share. We built this editor so students, teachers, researchers and engineers can get a correct equation without installing software, creating an account or memorizing every command.</p>
+  <h2>What you can do</h2>
+  <ul>
+    <li>Edit equations as code or visually, with live KaTeX preview.</li>
+    <li>Browse the searchable <a href="/symbols">LaTeX symbols list</a> and click to insert.</li>
+    <li>Start from <a href="/examples">ready-made examples</a>.</li>
+    <li>Save equations to your <a href="/library">personal library</a>, stored only on your device.</li>
+    <li>Export to PNG or SVG, or copy MathML for Word and Google Docs.</li>
+    <li>Work offline after your first visit.</li>
+  </ul>
+  <h2>Privacy first</h2>
+  <p>Rendering, saving and exporting all happen in your browser. Your equations never leave your device. Read our <a href="/privacy">Privacy Policy</a> for details.</p>
+  <h2>Keyboard shortcuts</h2>
+  <ul>
+    <li><kbd class="font-mono">Ctrl/⌘ + S</kbd> — save to library</li>
+    <li><kbd class="font-mono">Ctrl/⌘ + Z</kbd> — undo in the code pane</li>
+    <li><kbd class="font-mono">\</kbd> then a letter — command autocomplete</li>
+  </ul>
+  <h2>Get in touch</h2>
+  <p>Questions, bug reports or ideas? Visit our <a href="/contact">Contact page</a>.</p>
+</DocPage>

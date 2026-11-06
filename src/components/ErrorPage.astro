@@ -1,0 +1,19 @@
+---
+import Layout from "../layouts/Layout.astro";
+interface Props { code: string; heading: string; message: string; title: string; retry?: boolean; }
+const { code, heading, message, title, retry = false } = Astro.props;
+---
+
+<Layout title={title} titleKey="title.about" description={message} noindex canonical="/">
+  <section class="mx-auto max-w-[640px] px-4 py-24 text-center sm:px-6">
+    <p class="eyebrow">Error {code}</p>
+    <h1 class="heading mt-2">{heading}</h1>
+    <p class="mt-4 leading-6">{message}</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href="/" class="btn primary">Go to home</a>
+      <a href="/editor" class="btn">Open the editor</a>
+      {retry && <button type="button" class="btn" onclick="location.reload()">Try again</button>}
+    </div>
+    <p class="mt-8 text-sm">Still stuck? <a href="/contact" class="underline">Contact us</a>.</p>
+  </section>
+</Layout>
