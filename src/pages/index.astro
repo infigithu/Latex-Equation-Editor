@@ -1,8 +1,38 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import Footer from "../components/Footer.astro";
 import EditorApp from "../components/editor/EditorApp.tsx";
+import HomeSeoContent from "../components/HomeSeoContent.astro";
+import { faqs } from "../lib/home-faq";
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "Latex Equation Editor",
+    url: new URL("/", Astro.site ?? Astro.url).href,
+    description: "Free online LaTeX equation editor and equation to LaTeX converter with live preview and PNG, SVG export.",
+    applicationCategory: "EducationalApplication",
+    operatingSystem: "Any (web browser)",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  },
+];
 ---
 
-<Layout title="Latex Equation Editor — write, preview and copy LaTeX" titleKey="title.home" bare>
+<Layout
+  title="Free Online LaTeX Equation Editor – Equation to LaTeX Converter"
+  titleKey="title.home"
+  description="Free online LaTeX equation editor and equation to LaTeX converter. Write math, preview live, copy LaTeX code, or export LaTeX to PNG and SVG. No login."
+  keywords="latex equation editor, online latex equation editor, equation to latex converter, latex equation generator, latex code generator, latex editor online, free latex editor, latex equation to image, latex to png, latex to svg, latex math symbols"
+  jsonLd={jsonLd}
+  bare
+>
   <EditorApp client:only="react" />
+  <HomeSeoContent />
+  <Footer />
 </Layout>

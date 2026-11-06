@@ -1,0 +1,111 @@
+---
+import katex from "katex";
+import "katex/dist/katex.min.css";
+import { faqs } from "../lib/home-faq";
+
+
+const demo = (l: string) =>
+  katex.renderToString(l, { displayMode: true, throwOnError: false, strict: "ignore", output: "html" });
+---
+
+<section class="border-t border-hairline" aria-labelledby="seo-h1">
+  <div class="mx-auto max-w-[760px] px-4 py-16 sm:px-6">
+    <p class="eyebrow">Free · Online · No login</p>
+    <h1 id="seo-h1" class="heading mt-2">Free Online LaTeX Equation Editor</h1>
+    <p class="mt-4 text-base leading-6">
+      This LaTeX equation editor lets you write math in LaTeX or with a visual editor and see the result instantly. It is a free online LaTeX editor
+      that works as an equation to LaTeX converter, a LaTeX equation generator and a LaTeX code generator in one page. There is nothing to install
+      and no sign-up, so you can go from an idea to copy-ready LaTeX in seconds.
+    </p>
+
+    <h2 class="subheading mt-12">What is a LaTeX equation editor?</h2>
+    <p class="mt-3 leading-6">
+      A LaTeX equation editor is a tool for writing mathematical formulas in LaTeX, the typesetting language used for papers, theses, textbooks and
+      lecture notes. Writing a formula by hand in a full LaTeX document means compiling the whole file just to see one fraction. An online LaTeX
+      equation editor removes that wait. You type the code, the rendered equation updates live, and you copy only the part you need. If you are
+      new to LaTeX math, you can also edit the rendered equation directly and let the editor write the code for you.
+    </p>
+    <div class="card my-6 overflow-x-auto p-4 text-[20px] text-ink" set:html={demo("e^{i\\pi} + 1 = 0 \\qquad \\int_{0}^{\\infty} e^{-x^{2}}\\,dx = \\frac{\\sqrt{\\pi}}{2}")} />
+
+    <h2 class="subheading mt-12">Equation to LaTeX converter and code generator</h2>
+    <p class="mt-3 leading-6">
+      Use the editor as an equation to LaTeX converter: click through the symbol palette or type in the math field, and the matching LaTeX code
+      appears beside it. It works as a LaTeX formula generator for fractions, roots, sums, integrals, limits, matrices and piecewise functions. Because
+      the code is plain LaTeX, you can paste it into Overleaf, a Markdown file, Jupyter, Notion, Word or a LaTeX math equation in any other tool.
+      Whether you call it a LaTeX equation maker, a LaTeX equation writer or a LaTeX converter, the result is the same: clean code you can trust.
+    </p>
+
+    <h2 class="subheading mt-12">Features of this online LaTeX math equation editor</h2>
+    <ul class="mt-3 list-disc space-y-2 pl-5 leading-6">
+      <li><strong class="text-ink">Live preview.</strong> The online equation editor renders your math as you type and shows errors with a clear message.</li>
+      <li><strong class="text-ink">Visual and code editing.</strong> Edit the LaTeX code or the rendered math. Both stay in sync.</li>
+      <li><strong class="text-ink">Symbol palette.</strong> Browse a searchable <a class="text-link hover:underline" href="/symbols">LaTeX symbols list</a> and insert any symbol with one click.</li>
+      <li><strong class="text-ink">Export.</strong> Copy LaTeX, MathML or HTML, or convert LaTeX to PNG and SVG and download the equation as an image.</li>
+      <li><strong class="text-ink">Equation library.</strong> Save the formulas you use often and reopen them later.</li>
+      <li><strong class="text-ink">Private and free.</strong> This free LaTeX editor needs no login, and your equations never leave your device.</li>
+    </ul>
+
+    <h2 class="subheading mt-12">LaTeX symbols and math commands</h2>
+    <p class="mt-3 leading-6">
+      Most people open a LaTeX editor because they cannot remember a command. The <a class="text-link hover:underline" href="/symbols">LaTeX math symbols</a>
+      reference groups every symbol by type: Greek letters, arrows, operators, relations, calculus, set notation, physics and chemistry. Need the
+      subset symbol in LaTeX? Use <code class="font-mono text-ink">\subset</code> or <code class="font-mono text-ink">\subseteq</code>. Looking for the
+      for all symbol in LaTeX? Type <code class="font-mono text-ink">\forall</code>. Search by name, by command or by meaning, then click to copy the
+      code. The same page lists LaTeX special characters you need to escape, such as the percent sign, the ampersand and the underscore.
+    </p>
+
+    <h2 class="subheading mt-12">Multiline equations, line breaks and alignment</h2>
+    <p class="mt-3 leading-6">
+      Long derivations rarely fit on one line. To write a LaTeX equation on multiple lines, use the aligned environment. Each row ends with a LaTeX
+      double backslash, which is the newline command in math mode, and an ampersand marks the alignment point. This is how LaTeX equation alignment
+      works for step-by-step algebra.
+    </p>
+    <pre class="card my-4 overflow-x-auto p-4 font-mono text-[13px] leading-5 text-ink"><code>{`\\begin{aligned}
+  (a+b)^2 &= a^2 + 2ab + b^2 \\\\
+          &= 25 + 2ab
+\\end{aligned}`}</code></pre>
+    <div class="card my-4 overflow-x-auto p-4 text-[20px] text-ink" set:html={demo("\\begin{aligned}(a+b)^2 &= a^2 + 2ab + b^2 \\\\ &= 25 + 2ab\\end{aligned}")} />
+    <p class="leading-6">
+      Use <code class="font-mono text-ink">gathered</code> when you want centred lines without alignment, and <code class="font-mono text-ink">cases</code>
+      for piecewise definitions. The editor previews each of these live, so a missing double backslash is easy to spot before you paste it into your document.
+    </p>
+
+    <h2 class="subheading mt-12">Chemical equations and formulas in LaTeX</h2>
+    <p class="mt-3 leading-6">
+      Chemistry works in LaTeX too. A LaTeX chemical equation uses subscripts for atom counts, superscripts for charges and an arrow for the reaction.
+      Wrap element symbols in <code class="font-mono text-ink">\mathrm</code> to keep them upright. This LaTeX chemical formula, for example, renders correctly in the preview:
+    </p>
+    <div class="card my-4 overflow-x-auto p-4 text-[20px] text-ink" set:html={demo("2\\mathrm{H_2} + \\mathrm{O_2} \\rightarrow 2\\mathrm{H_2O}")} />
+    <p class="leading-6">
+      The symbols page also covers LaTeX chemistry symbols, including equilibrium arrows and state labels, so a LaTeX chemistry equation is as quick to write as a math one.
+    </p>
+
+    <h2 class="subheading mt-12">Convert a LaTeX equation to PNG or SVG</h2>
+    <p class="mt-3 leading-6">
+      Sometimes you need a picture instead of code. Use the copy menu to convert a LaTeX equation to an image. Choose SVG for sharp vector output that
+      scales to any size, or PNG for slides, chat apps and web pages. This LaTeX to PNG and LaTeX to SVG export lets you download a LaTeX equation as an
+      image without a compiler or a screenshot.
+    </p>
+
+    <h2 class="subheading mt-12">Who uses this LaTeX editor online?</h2>
+    <p class="mt-3 leading-6">
+      Students use it to finish homework and lab reports. Teachers use it to prepare worksheets. Researchers use it to check a formula before it goes into
+      a paper. Developers and technical writers use it for documentation and Markdown. If you want a quick start, browse the
+      <a class="text-link hover:underline" href="/examples">LaTeX equation examples</a>, open one in the editor and change it to fit your problem.
+    </p>
+
+    <h2 id="faq" class="subheading mt-12">Frequently asked questions</h2>
+    <div class="mt-3 space-y-3">
+      {faqs.map((f) => (
+        <details class="card px-4 py-3">
+          <summary class="cursor-pointer font-medium text-ink">{f.q}</summary>
+          <p class="mt-2 leading-5">{f.a}</p>
+        </details>
+      ))}
+    </div>
+
+    <p class="mt-12 leading-6">
+      Scroll up and start typing. This free online LaTeX equation editor is ready whenever you need to write, convert or export math.
+    </p>
+  </div>
+</section>

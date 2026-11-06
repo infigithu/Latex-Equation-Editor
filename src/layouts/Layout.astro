@@ -11,13 +11,29 @@ interface Props {
   bare?: boolean;
   /** i18n key for the translated <title> (applied on the client once the language is known) */
   titleKey?: string;
+  /** Canonical path; defaults to the current pathname */
+  canonical?: string;
+  noindex?: boolean;
+  keywords?: string;
+  ogImage?: string;
+  /** JSON-LD objects emitted as structured data */
+  jsonLd?: Record<string, unknown>[];
 }
 const {
   title = "Latex Equation Editor — write, preview and copy LaTeX",
   description = "Write LaTeX, preview it live, edit the code or the rendered math, copy it anywhere, and keep every equation in one library. Free and private.",
   bare = false,
   titleKey = "title.home",
+  canonical,
+  noindex = false,
+  keywords,
+  ogImage = "/og-image.png",
+  jsonLd = [],
 } = Astro.props;
+const origin = (Astro.site ?? Astro.url).origin;
+const path = canonical ?? Astro.url.pathname;
+const canonicalUrl = new URL(path, origin).href;
+const imageUrl = new URL(ogImage, origin).href;
 ---
 
 <!doctype html>
@@ -32,7 +48,25 @@ const {
     <meta name="apple-mobile-web-app-title" content="Latex Editor" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
+    {keywords && <meta name="keywords" content={keywords} />}
+    <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1"} />
+    <link rel="canonical" href={canonicalUrl} />
     <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Latex Equation Editor" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Latex Equation Editor — free online LaTeX equation editor" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
     <meta name="theme-color" content="#fafafa" />
     <link rel="manifest" href="/site.webmanifest" />
     <script is:inline>

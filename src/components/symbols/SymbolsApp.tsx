@@ -53,8 +53,11 @@ const Tile = memo(function Tile({ s, copied, onCopy, t }: { s: Sym; copied: bool
         aria-label={t("sym.copy", { code })}
         className={`flex h-[72px] w-full min-w-0 flex-col overflow-hidden rounded-sm border bg-elevated text-left transition-colors hover:border-ink ${copied ? "border-ink" : "border-hairline"}`}
       >
-        <span className="grid min-h-0 w-full flex-1 place-items-center overflow-hidden px-1 text-ink">
-          <Glyph latex={s.latex} fallback={s.name} className="text-[17px]" />
+        <span className="flex min-h-0 w-full flex-1 flex-col overflow-hidden px-1 text-ink">
+          <span className="grid min-h-0 flex-1 place-items-center overflow-hidden">
+            <Glyph latex={s.latex} fallback={s.name} className="text-[17px]" />
+          </span>
+          <span className="block h-3 truncate text-center text-[10px] leading-3 text-mute">{nameOf(s)}</span>
         </span>
         <span className={`flex h-[22px] w-full items-center gap-1 border-t border-hairline-soft px-1.5 font-mono text-[11px] ${copied ? "text-ink" : "text-mute"}`}>
           {copied && <CheckIcon className="h-3 w-3 shrink-0" />}
@@ -182,10 +185,17 @@ export default function SymbolsApp() {
     const hits = searchSymbols(pool.flatMap((c) => c.items), term);
     // Category names match too, in the current language or English: "greek", "希腊", "chimie"…
     const lower = term.toLowerCase();
+    const lowerWithoutSymbol = lower.replace(/\b(symbols?|symboles?|s[ií]mbolos?|simboli)\b/gi, "").trim();
     if (lower.length >= 3 || (/[^\x00-\x7f]/.test(lower) && lower.length >= 2)) {
       const seen = new Set(hits.map((h) => h.latex));
       for (const c of pool) {
-        if (!t(c.key).toLowerCase().includes(lower) && !translate("en", c.key).toLowerCase().includes(lower)) continue;
+        const catLocal = t(c.key).toLowerCase();
+        const catEn = translate("en", c.key).toLowerCase();
+        const matchesCat =
+          catLocal.includes(lower) ||
+          catEn.includes(lower) ||
+          (lowerWithoutSymbol.length >= 2 && (catLocal.includes(lowerWithoutSymbol) || catEn.includes(lowerWithoutSymbol)));
+        if (!matchesCat) continue;
         for (const s of c.items) if (!seen.has(s.latex)) { seen.add(s.latex); hits.push(s); }
       }
     }
@@ -216,11 +226,7 @@ export default function SymbolsApp() {
   const empty = sections.length === 1 && sections[0].items.length === 0;
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
-      <p className="eyebrow">{t("sym.eyebrow")}</p>
-      <h1 className="heading mt-2">{t("sym.heading")}</h1>
-      <p className="mt-2">{t("sym.intro")}</p>
-
+    <div className="mx-auto max-w-[1200px] px-4 pb-10 sm:px-6">
       <div className="mt-6 lg:grid lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-8">
         <aside className="hidden lg:block">
           <nav aria-label={t("sym.categories")} className="no-scrollbar sticky top-[73px] max-h-[calc(100dvh-89px)] overflow-y-auto pb-4 pt-3">
