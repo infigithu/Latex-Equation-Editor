@@ -6,7 +6,7 @@ import { renderLatex } from "../../lib/render";
 import { shareUrl } from "../../lib/share";
 import { useT } from "../../lib/useT";
 import CodePane, { type CodePaneHandle } from "./CodePane";
-import PreviewPane from "./PreviewPane";
+import PreviewPane, { type PreviewPaneHandle } from "./PreviewPane";
 import SymbolPalette from "./SymbolPalette";
 import CopyMenu from "./CopyMenu";
 import Splitter from "./Splitter";
@@ -138,8 +138,17 @@ export default function EditorApp() {
 
   const resize = (k: keyof typeof DEFAULT_SIZE, px: number) => setSize((s) => (s[k] === px ? s : { ...s, [k]: px }));
   const reset = (k: keyof typeof DEFAULT_SIZE) => resize(k, DEFAULT_SIZE[k]);
-  const insertSymbol = useCallback((text: string) => code.current?.insert(text), []);
+  const visual = useRef<PreviewPaneHandle | null>(null);
+  const lastFocused = useRef<"visual" | "code">("visual");
   const registerCode = useCallback((h: CodePaneHandle) => { code.current = h; }, []);
+  const registerVisual = useCallback((h: PreviewPaneHandle) => { visual.current = h; }, []);
+  const insertSymbol = useCallback((text: string) => {
+    if (lastFocused.current === "code" && code.current) {
+      code.current.insert(text);
+    } else {
+      visual.current?.insert(text);
+    }
+  }, []);
 
   if (!ready) return <div className="grid h-[60vh] place-items-center text-mute">{t("editor.loading")}</div>;
 
@@ -207,7 +216,7 @@ export default function EditorApp() {
                 <CopyCodeButton latex={latex} onCopied={() => notify(t("pane.copied"))} />
               </div>
             </div>
-            <div className="min-h-[160px] flex-1 overflow-hidden"><CodePane value={latex} onChange={setLatex} register={registerCode} /></div>
+            <div className="min-h-[160px] flex-1 overflow-hidden"><CodePane value={latex} onChange={setLatex} register={registerCode} onFocus={() => { lastFocused.current = "code"; }} /></div>
             {result.error && (
               <p role="alert" className="max-h-28 shrink-0 overflow-auto border-t border-hairline bg-err-bg px-4 py-2 font-mono text-[12px] text-error-deep">{result.error}</p>
             )}
@@ -227,7 +236,7 @@ export default function EditorApp() {
           {/* Height comes from the card inside (--h-vis); the tools drawer opens below it
               in normal flow and pushes the output card down rather than covering it. */}
           <div className="relative flex shrink-0 flex-col">
-            <PreviewPane value={latex} onChange={setLatex} />
+            <PreviewPane value={latex} onChange={setLatex} register={registerVisual} onFocus={() => { lastFocused.current = "visual"; }} />
           </div>
           <Splitter axis="row" dir={1} size={size.visual} min={MIN_VISUAL} max={Math.max(200, vh - 340)} onResize={(n) => resize("visual", n)} onReset={() => reset("visual")} label={t("split.visual")} />
           {/* Fixed size on desktop: whatever the viewport leaves below the visual editor's

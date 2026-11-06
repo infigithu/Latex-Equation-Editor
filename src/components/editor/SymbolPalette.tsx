@@ -71,6 +71,7 @@ function SymbolPalette({ onInsert }: { onInsert: (text: string) => void }) {
             key={`${i.latex}#${n}`}
             title={`${i.name}  ${i.insert ?? i.latex}`}
             aria-label={t("pal.insert", { name: i.name })}
+            onPointerDown={(e) => e.preventDefault()}
             onClick={() => pick(i.insert ?? i.latex)}
             className={`grid h-14 min-w-0 place-items-center overflow-hidden rounded-sm border border-hairline bg-elevated px-1 text-ink hover:border-ink ${len > 22 ? "col-span-full" : len > 9 ? "col-span-2" : ""}`}
           >

@@ -120,9 +120,11 @@ export function parseLines(latex: string): Lines {
   const gap = gapOf(rows[0]?.gap ?? "");
   let align: Lines["align"] = "center";
   if (env && ALIGNED_ENVS.has(env)) {
-    if (rows.some((r) => r.cells.length > 2)) align = "custom";
-    else if (rows.every((r) => r.cells.length === 2 && !r.cells[0].trim())) align = "left";
-    else if (rows.every((r) => r.cells.length === 1 || !r.cells[1].trim())) align = "right";
+    const contentRows = rows.filter((r) => r.cells.some((c) => c.trim()));
+    if (contentRows.length === 0) align = "center";
+    else if (contentRows.some((r) => r.cells.length > 2)) align = "custom";
+    else if (contentRows.every((r) => r.cells.length === 2 && !r.cells[0].trim())) align = "left";
+    else if (contentRows.every((r) => r.cells.length === 1 || !r.cells[1].trim())) align = "right";
     else align = "relation";
   }
   return { rows: rows.map(rowText), align, gap, brace };

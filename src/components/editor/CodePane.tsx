@@ -40,18 +40,21 @@ interface Props {
   value: string;
   onChange: (v: string) => void;
   register?: (h: CodePaneHandle) => void;
+  onFocus?: () => void;
   errorAt?: number | null;
 }
 
 const localized = new Compartment();
 const localizedExt = (ph: string, aria: string) => [placeholder(ph), EditorView.contentAttributes.of({ "aria-label": aria })];
 
-export default function CodePane({ value, onChange, register }: Props) {
+export default function CodePane({ value, onChange, register, onFocus }: Props) {
   const { t } = useT();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onFocusRef = useRef(onFocus);
+  onFocusRef.current = onFocus;
 
   useEffect(() => {
     const v = new EditorView({
@@ -79,6 +82,7 @@ export default function CodePane({ value, onChange, register }: Props) {
           }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChangeRef.current(u.state.doc.toString());
+            if (u.focusChanged && v.hasFocus) onFocusRef.current?.();
           }),
         ],
       }),

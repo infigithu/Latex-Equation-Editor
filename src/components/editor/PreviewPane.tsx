@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { MathfieldElement } from "mathlive";
 import { LANGS } from "../../lib/i18n";
 import { useT } from "../../lib/useT";
@@ -10,9 +11,17 @@ import { buildLines, formatLines, isEmptyStructure, parseLines, topLevelIndexOf,
 MathfieldElement.fontsDirectory = "/mathlive-fonts";
 MathfieldElement.soundsDirectory = null;
 
+export interface PreviewPaneHandle {
+  insert: (text: string) => void;
+  focus: () => void;
+  hasFocus: () => boolean;
+}
+
 interface Props {
   value: string;
   onChange: (v: string) => void;
+  register?: (h: PreviewPaneHandle) => void;
+  onFocus?: () => void;
 }
 
 type Mode = "math" | "text" | "latex";
@@ -91,14 +100,21 @@ function exportLatex(mf: MathfieldElement, on: boolean, style: LineStyle): strin
  */
 function newLine(mf: MathfieldElement): boolean {
   const model = (mf as any)._mathfield?.model;
+  if (!model) return false;
 
   // If the caret is at the end of an ArrayAtom, step inside its last cell
-  if (model?.at(mf.position)?.type === "array" && mf.position > 0) {
+  if (model.at(mf.position)?.type === "array" && mf.position > 0) {
     mf.position = mf.position - 1;
   }
 
   // 1. If already in a multiline environment, addRowAfter natively
-  if (model?.parentEnvironment?.isMultiline) {
+  if (model.parentEnvironment?.isMultiline) {
+    const ok = mf.executeCommand("addRowAfter");
+    if (ok) return true;
+  }
+
+  const existingArray = model.root?.children?.find((c: any) => c.type === "array");
+  if (existingArray && existingArray.rows && existingArray.rows.length >= 1) {
     const ok = mf.executeCommand("addRowAfter");
     if (ok) return true;
   }
@@ -110,17 +126,82 @@ function newLine(mf: MathfieldElement): boolean {
 
   mf.setValue(`\\begin{gathered}${left}\\\\${right}\\end{gathered}`, { silenceNotifications: true });
 
-  // Position caret at the beginning of the second row
-  const array = model?.root?.children?.find((c: any) => c.type === "array");
+  // Position caret at the beginning of the second row using the new model
+  const newModel = (mf as any)._mathfield?.model;
+  const array = newModel?.root?.children?.find((c: any) => c.type === "array");
   if (array && array.rows && array.rows.length >= 2) {
     const cell = array.getCell(1, 0);
     if (cell && cell[0]) {
-      mf.position = model.offsetOf(cell[0]);
+      mf.position = newModel.offsetOf(cell[0]);
       return true;
     }
   }
   mf.position = Math.max(0, mf.lastOffset - 1);
   return true;
+}
+
+/**
+ * Backspace at line start: delete empty lines or join lines naturally.
+ */
+function handleBackspace(mf: MathfieldElement): boolean {
+  const model = (mf as any)._mathfield?.model;
+  if (!model) return false;
+  const array = model.root?.children?.find((c: any) => c.type === "array");
+  if (!array || !array.rows || array.rows.length < 2) {
+    if (isEmptyStructure(rawLatex(mf))) {
+      mf.setValue("", { silenceNotifications: true });
+      return true;
+    }
+    return false;
+  }
+
+  const parsed = parseLines(mf.getValue());
+  const rows = [...parsed.rows];
+  if (rows.length < 2) return false;
+
+  // Multiline array with 2 or more rows:
+  for (let r = 1; r < array.rows.length; r++) {
+    const cell = array.getCell(r, 0);
+    if (cell && cell[0] && mf.position === model.offsetOf(cell[0])) {
+      if (!rows[r] || !rows[r].trim()) {
+        // Row is empty: remove row r
+        rows.splice(r, 1);
+        if (rows.length === 1) {
+          mf.setValue(rows[0], { silenceNotifications: true });
+          mf.position = mf.lastOffset;
+        } else {
+          mf.setValue(`\\begin{gathered}${rows.join("\\\\")}\\end{gathered}`, { silenceNotifications: true });
+          const nextModel = (mf as any)._mathfield?.model;
+          const nextArray = nextModel?.root?.children?.find((c: any) => c.type === "array");
+          const targetCell = nextArray?.getCell(r - 1, 0);
+          if (targetCell && targetCell.length > 0) {
+            mf.position = nextModel.offsetOf(targetCell[targetCell.length - 1]);
+          }
+        }
+        return true;
+      } else {
+        // Row has content: merge with previous row
+        const prev = rows[r - 1];
+        rows[r - 1] = prev + rows[r];
+        rows.splice(r, 1);
+        if (rows.length === 1) {
+          mf.setValue(rows[0], { silenceNotifications: true });
+          const newModel = (mf as any)._mathfield?.model;
+          mf.position = Math.min(newModel?.lastOffset ?? 0, prev.length);
+        } else {
+          mf.setValue(`\\begin{gathered}${rows.join("\\\\")}\\end{gathered}`, { silenceNotifications: true });
+          const newModel = (mf as any)._mathfield?.model;
+          const newArray = newModel?.root?.children?.find((c: any) => c.type === "array");
+          const targetCell = newArray?.getCell(r - 1, 0);
+          if (targetCell && targetCell.length > 0) {
+            mf.position = Math.min(newModel.lastOffset, newModel.offsetOf(targetCell[0]) + prev.length);
+          }
+        }
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /** True when the whole content is selected (Cmd/Ctrl + A). */
@@ -316,8 +397,19 @@ const GAP_OPTIONS: { value: Gap; label: "align.gapNormal" | "align.gapRelaxed" |
 ];
 
 function Segmented<V extends string>({ label, value, options, onChange }: { label: string; value: V | null; options: { value: V; label: string; icon: ReactNode }[]; onChange: (v: V) => void }) {
+  const [tooltip, setTooltip] = useState<{ text: string; x: number; y: number } | null>(null);
+
+  const showTooltip = (e: React.MouseEvent<HTMLButtonElement> | React.FocusEvent<HTMLButtonElement>, text: string) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltip({
+      text,
+      x: rect.left + rect.width / 2,
+      y: rect.top - 6,
+    });
+  };
+
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex w-fit rounded-sm border border-hairline bg-elevated p-0.5">
+    <div role="radiogroup" aria-label={label} className="relative inline-flex w-fit rounded-sm border border-hairline bg-elevated p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -325,22 +417,43 @@ function Segmented<V extends string>({ label, value, options, onChange }: { labe
           role="radio"
           aria-checked={value === o.value}
           aria-label={o.label}
-          title={o.label}
           onClick={() => onChange(o.value)}
+          onMouseEnter={(e) => showTooltip(e, o.label)}
+          onFocus={(e) => showTooltip(e, o.label)}
+          onMouseLeave={() => setTooltip(null)}
+          onBlur={() => setTooltip(null)}
           className={`grid h-7 w-8 place-items-center rounded-[4px] transition-colors ${value === o.value ? "bg-ink text-on-ink" : "text-body hover:text-ink"}`}
         >
           {o.icon}
         </button>
       ))}
+      {tooltip && typeof document !== "undefined" && createPortal(
+        <div
+          role="tooltip"
+          className="pointer-events-none fixed z-50 whitespace-nowrap rounded-md border border-hairline bg-elevated px-2 py-1 text-[12px] font-medium text-ink shadow-md backdrop-blur-sm"
+          style={{
+            left: `${tooltip.x}px`,
+            top: `${tooltip.y}px`,
+            transform: "translate(-50%, -100%)",
+          }}
+        >
+          {tooltip.text}
+          <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-hairline" aria-hidden="true" />
+          <span className="absolute left-1/2 top-full -translate-x-1/2 -mt-0.5 border-[3.5px] border-transparent border-t-elevated" aria-hidden="true" />
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
 
-export default function PreviewPane({ value, onChange }: Props) {
+export default function PreviewPane({ value, onChange, register, onFocus }: Props) {
   const { t, lang } = useT();
   const ref = useRef<HTMLElement & MathfieldElement>(null);
   const cb = useRef(onChange);
   cb.current = onChange;
+  const onFocusRef = useRef(onFocus);
+  onFocusRef.current = onFocus;
   // The last LaTeX string the mathfield itself reported. Anything equal to this
   // came *from* the visual editor and must never be written back into it —
   // doing so resets the caret to the start and drops keystrokes typed in between.
@@ -394,6 +507,17 @@ export default function PreviewPane({ value, onChange }: Props) {
       emit();
       reveal();
     };
+    const onBeforeInput = (e: InputEvent) => {
+      if (e.inputType === "insertLineBreak") {
+        e.preventDefault();
+        busy = true;
+        try { newLine(mf); } finally { busy = false; }
+        mf.focus({ preventScroll: true } as any);
+        emit();
+        setInArray(cursorInArray(mf));
+        reveal();
+      }
+    };
     let typingTimer = 0;
     const onKeyDown = (e: KeyboardEvent) => {
       mf.dataset.typing = "";
@@ -424,6 +548,29 @@ export default function PreviewPane({ value, onChange }: Props) {
 
       if (e.altKey || e.ctrlKey || e.metaKey || mf.mode === "latex") return; // latex mode: Enter confirms a typed \command
 
+      // Backspace handling at beginning of line / empty line
+      if (e.key === "Backspace") {
+        const ranges = mf.selection?.ranges;
+        const isCollapsed = !ranges || ranges.length === 0 || (ranges.length === 1 && ranges[0][0] === ranges[0][1]);
+        if (isCollapsed) {
+          busy = true;
+          let handled = false;
+          try {
+            handled = handleBackspace(mf);
+          } finally {
+            busy = false;
+          }
+          if (handled) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            emit();
+            setInArray(cursorInArray(mf));
+            reveal();
+            return;
+          }
+        }
+      }
+
       // MathLive treats Enter as "commit" and does nothing visible. Make it start a new line.
       if (e.key === "Enter") {
         e.preventDefault();
@@ -439,10 +586,27 @@ export default function PreviewPane({ value, onChange }: Props) {
     };
     const onSel = () => { setInArray(cursorInArray(mf)); reveal(); };
     const onMode = () => setMode(mf.mode as Mode);
+    const onFocusIn = () => onFocusRef.current?.();
     mf.addEventListener("input", onInput);
+    mf.addEventListener("beforeinput", onBeforeInput as any);
     mf.addEventListener("keydown", onKeyDown, { capture: true });
     mf.addEventListener("selection-change", onSel);
     mf.addEventListener("mode-change", onMode);
+    mf.addEventListener("focusin", onFocusIn);
+
+    register?.({
+      insert: (text: string) => {
+        const m = ref.current;
+        if (!m) return;
+        m.focus();
+        m.insert(text, { selectionMode: "placeholder", focus: true });
+        emit();
+        reveal();
+      },
+      focus: () => ref.current?.focus(),
+      hasFocus: () => !!ref.current?.hasFocus(),
+    });
+
     const kb = (window as any).mathVirtualKeyboard;
     // Same-height layers (incl. a 4-row "abc") plus calculus / sets / relations tabs.
     try { if (kb) kb.layouts = KEYBOARD_LAYOUTS; } catch { /* keep MathLive's defaults */ }
@@ -450,9 +614,11 @@ export default function PreviewPane({ value, onChange }: Props) {
     kb?.addEventListener?.("virtual-keyboard-toggle", onVis);
     return () => {
       mf.removeEventListener("input", onInput);
+      mf.removeEventListener("beforeinput", onBeforeInput as any);
       mf.removeEventListener("keydown", onKeyDown, { capture: true });
       mf.removeEventListener("selection-change", onSel);
       mf.removeEventListener("mode-change", onMode);
+      mf.removeEventListener("focusin", onFocusIn);
       kb?.removeEventListener?.("virtual-keyboard-toggle", onVis);
       kb?.hide?.();
       cancelAnimationFrame(raf);
@@ -480,7 +646,7 @@ export default function PreviewPane({ value, onChange }: Props) {
     const mf = ref.current;
     if (!mf) return;
     if (value === lastEmitted.current) return; // echo of our own edit
-    if (mf.hasFocus()) return applyExternal(value);
+    if (mf.hasFocus()) return; // visual editor has focus, don't clobber active typing
     if (pending.current) clearTimeout(pending.current.timer);
     pending.current = { value, timer: window.setTimeout(() => applyExternal(value), 120) };
   }, [value]);
@@ -541,7 +707,7 @@ export default function PreviewPane({ value, onChange }: Props) {
   // and used as soon as Enter starts a second line.
   const lines = useMemo(() => parseLines(value), [value]);
   const multi = lines.rows.length > 1;
-  const curAlign: Align | null = multi ? (lines.align === "custom" ? null : lines.align) : pref.align;
+  const curAlign: Align | null = multi ? (lines.align === "custom" ? null : (styleRef.current.align ?? pref.align)) : pref.align;
   const curGap: Gap = multi ? lines.gap : pref.gap;
   function setLines(patch: { align?: Align; gap?: Gap; brace?: boolean }) {
     const next: LinePref = { align: patch.align ?? curAlign ?? pref.align, gap: patch.gap ?? curGap };
