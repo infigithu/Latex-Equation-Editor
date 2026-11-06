@@ -162,6 +162,7 @@ export function relationIndex(s: string): number {
 }
 
 function alignRow(row: string, align: Align, ignore: string): string {
+  if (!row.trim()) return "";
   if (align === "left") return `&${row}`;
   if (align !== "relation") return row;
   const k = relationIndex(row);
