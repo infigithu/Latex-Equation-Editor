@@ -13,6 +13,7 @@ import Splitter from "./Splitter";
 
 const LAYOUT_KEY = "lee:layout";
 const DEFAULT_SIZE = { code: 400, palette: 340, visual: 220 };
+const MIN_VISUAL = 180;
 const setLatex = (v: string) => $latex.set(v);
 
 function CopyCodeButton({ latex, onCopied }: { latex: string; onCopied: () => void }) {
@@ -77,7 +78,9 @@ export default function EditorApp() {
     initStore();
     try {
       const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null");
-      if (saved && typeof saved === "object") setSize((s) => ({ ...s, ...saved }));
+      // The visual editor can't be shorter than one line of math plus its bars (MIN_VISUAL);
+      // older saved layouts may hold a smaller value.
+      if (saved && typeof saved === "object") setSize((s) => ({ ...s, ...saved, visual: Math.max(MIN_VISUAL, saved.visual ?? s.visual) }));
     } catch { /* ignore */ }
     const id = new URLSearchParams(location.search).get("load");
     (async () => {
@@ -145,10 +148,11 @@ export default function EditorApp() {
 
   return (
     <div
-      className="mx-auto flex w-full max-w-[1800px] flex-col gap-3 px-3 py-3 sm:px-4 lg:h-[calc(100dvh-57px)]"
+      className="mx-auto flex w-full max-w-[1800px] flex-col px-3 pb-3 sm:px-4"
       style={{ "--w-code": `${size.code}px`, "--w-pal": `${size.palette}px`, "--h-vis": `${size.visual}px` } as React.CSSProperties}
     >
-      <div className="relative z-30 flex flex-wrap items-center gap-2">
+      {/* Document bar: stays pinned under the site nav (57px) while the panes below scroll with the page. */}
+      <div className="sticky top-[57px] z-30 -mx-3 flex flex-wrap items-center gap-2 bg-canvas px-3 py-3 sm:-mx-4 sm:px-4">
         {/* Title field and document actions share one bar. */}
         <div className="flex h-8 min-w-[220px] flex-1 items-center rounded-sm border border-hairline bg-elevated transition-colors focus-within:border-ink/40 sm:max-w-md">
           <svg viewBox="0 0 16 16" className="ml-2.5 h-3.5 w-3.5 shrink-0 text-faint" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 2.25H4.5A1.25 1.25 0 0 0 3.25 3.5v9a1.25 1.25 0 0 0 1.25 1.25h7a1.25 1.25 0 0 0 1.25-1.25V6L9 2.25Z" /><path d="M9 2.25V6h3.75" /></svg>
@@ -178,10 +182,14 @@ export default function EditorApp() {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-0">
+      {/* Panes. On desktop the row fills the viewport below the bars; when the middle
+          column grows (tools drawer, extra lines) the page scrolls instead of anything
+          shrinking. The side columns are taken out of the height calculation
+          (absolute inset-0) and simply stretch to match the middle column. */}
+      <div className="flex flex-col gap-3 lg:min-h-[calc(100dvh-125px)] lg:flex-row lg:gap-0">
         {/* LaTeX source + custom macros (one card). On mobile it sits below everything else. */}
-        <div className="order-last flex min-h-[260px] min-w-0 flex-col lg:order-none lg:min-h-0 lg:w-(--w-code) lg:shrink-0">
-          <section className="card flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="order-last flex min-h-[260px] min-w-0 flex-col lg:relative lg:order-none lg:min-h-0 lg:w-(--w-code) lg:shrink-0">
+          <section className="card flex min-h-0 flex-1 flex-col overflow-hidden lg:absolute lg:inset-0">
             <div className="flex items-center justify-between gap-2 border-b border-hairline py-1 pl-4 pr-1.5">
               <h2 className="eyebrow">{t("pane.code")}</h2>
               <div className="flex items-center gap-0.5">
@@ -215,14 +223,16 @@ export default function EditorApp() {
         <Splitter axis="col" dir={1} size={size.code} min={240} max={Math.max(320, vw - 760)} onResize={(n) => resize("code", n)} onReset={() => reset("code")} label={t("split.code")} />
 
         {/* Visual editor + rendered output */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:gap-0 lg:overflow-y-auto">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-0">
           {/* Height comes from the card inside (--h-vis); the tools drawer opens below it
               in normal flow and pushes the output card down rather than covering it. */}
           <div className="relative flex shrink-0 flex-col">
             <PreviewPane value={latex} onChange={setLatex} />
           </div>
-          <Splitter axis="row" dir={1} size={size.visual} min={140} max={Math.max(200, vh - 340)} onResize={(n) => resize("visual", n)} onReset={() => reset("visual")} label={t("split.visual")} />
-          <section className="card flex min-h-[180px] flex-1 flex-col overflow-hidden lg:min-h-[160px]">
+          <Splitter axis="row" dir={1} size={size.visual} min={MIN_VISUAL} max={Math.max(200, vh - 340)} onResize={(n) => resize("visual", n)} onReset={() => reset("visual")} label={t("split.visual")} />
+          {/* Fixed size on desktop: whatever the viewport leaves below the visual editor's
+              set height. Opening the drawer moves it down, it never resizes it. */}
+          <section className="card flex min-h-[180px] flex-1 flex-col overflow-hidden lg:h-[max(160px,calc(100dvh-137px-var(--h-vis)))] lg:min-h-0 lg:flex-none">
             <h2 className="eyebrow border-b border-hairline px-4 py-2">{t("pane.output")}</h2>
             <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-4 text-[28px] text-ink" aria-live="polite">
               {result.html ? <div dangerouslySetInnerHTML={{ __html: result.html }} /> : <span className="text-base text-faint">{result.error ? t("pane.fixError") : t("pane.startTyping")}</span>}
@@ -232,8 +242,10 @@ export default function EditorApp() {
 
         <Splitter axis="col" dir={-1} size={size.palette} min={260} max={Math.max(360, vw - 760)} onResize={(n) => resize("palette", n)} onReset={() => reset("palette")} label={t("split.palette")} />
 
-        <div className="flex h-[520px] min-w-0 flex-col lg:h-auto lg:min-h-0 lg:w-(--w-pal) lg:shrink-0">
-          <SymbolPalette onInsert={insertSymbol} />
+        <div className="flex h-[520px] min-w-0 flex-col lg:relative lg:h-auto lg:min-h-0 lg:w-(--w-pal) lg:shrink-0">
+          <div className="flex h-full min-h-0 flex-col lg:absolute lg:inset-0">
+            <SymbolPalette onInsert={insertSymbol} />
+          </div>
         </div>
       </div>
 

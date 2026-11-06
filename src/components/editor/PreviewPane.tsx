@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MathfieldElement } from "mathlive";
 import { LANGS } from "../../lib/i18n";
 import { useT } from "../../lib/useT";
 import { tc } from "../../lib/i18n-content";
 import { renderSymbol } from "../../lib/render";
 import { KEYBOARD_LAYOUTS } from "../../lib/keyboard-layouts";
+import { buildLines, formatLines, isEmptyStructure, parseLines, topLevelIndexOf, type Align, type Gap } from "../../lib/lines";
 
 MathfieldElement.fontsDirectory = "/mathlive-fonts";
 MathfieldElement.soundsDirectory = null;
@@ -23,9 +24,211 @@ type Mode = "math" | "text" | "latex";
  * - empty \placeholder{} slots (left by "/", "sqrt", new matrix rows…) are dropped; KaTeX
  *   doesn't know \placeholder and the code pane shouldn't be littered with them.
  */
-function readLatex(mf: MathfieldElement) {
+function rawLatex(mf: MathfieldElement) {
   return mf.getValue("latex-expanded").replace(/\\placeholder(?:\[[^\]]*\])?\{\}/g, "");
 }
+// ---------------------------------------------------------------------------
+// Lines
+//
+// The visual editor always edits a *single-column* block (\begin{gathered} a \\ b \end{gathered}):
+// one cell per line, so a new line is exactly one empty line, never a row of empty boxes.
+// Alignment is applied on the way out (see `exportLatex`) and removed on the way in
+// (see `toEditModel`), so it never gets in the way of typing.
+// ---------------------------------------------------------------------------
+
+/** Throwaway atoms dropped into the field to find out where a position sits in the line structure. */
+const MARK = "\\maltese";
+const MARK_END = "\\bigstar";
+const PREF_KEY = "lee:align";
+const ON_KEY = "lee:alignOn";
+type LinePref = { align: Align; gap: Gap };
+const DEFAULT_PREF: LinePref = { align: "relation", gap: "normal" };
+function loadPref(): LinePref {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF_KEY) ?? "null");
+    if (p && typeof p === "object") return { ...DEFAULT_PREF, ...p };
+  } catch { /* ignore */ }
+  return DEFAULT_PREF;
+}
+function loadAlignOn(): boolean {
+  try { return localStorage.getItem(ON_KEY) !== "0"; } catch { return true; }
+}
+
+/** Alignment settings used when writing lines out. */
+interface LineStyle { align: Align; gap: Gap; brace: boolean }
+
+/** Aligned environments are left alone (native MathLive rows) when alignment is off. */
+const NATIVE_ALIGNED = /^\s*(\\left\s*\\\{\s*)?\\begin\{(aligned|align\*?|split|flalign\*?|alignat\*?)\}/;
+
+/** What the visual editor shows for a LaTeX string. */
+function toEditModel(latex: string, on: boolean, style: LineStyle, pref: LinePref): string {
+  if (!on) return latex;
+  const d = parseLines(latex);
+  if (d.rows.length < 2) {
+    style.align = pref.align; style.gap = pref.gap; style.brace = false;
+    return d.brace ? d.rows[0] : latex;
+  }
+  style.align = d.align === "custom" ? pref.align : d.align;
+  style.gap = d.gap;
+  style.brace = d.brace;
+  return buildLines(d.rows, "center");
+}
+
+/** What the rest of the app gets for the visual editor's content. */
+function exportLatex(mf: MathfieldElement, on: boolean, style: LineStyle): string {
+  const raw = rawLatex(mf);
+  if (!on) return formatLines(raw);
+  const d = parseLines(raw);
+  if (d.rows.length < 2) { style.brace = false; return raw; }
+  return buildLines(d.rows, style.align, style.gap, style.brace);
+}
+
+/** Cursor offset of the marker atom (and the marker removed). */
+function caretToMarker(mf: MathfieldElement, mark = MARK): boolean {
+  const last = mf.lastOffset;
+  for (let p = 1; p <= last; p++) {
+    if (mf.getValue(p - 1, p) === mark) {
+      mf.selection = { ranges: [[p - 1, p]] } as any;
+      mf.executeCommand("deleteBackward");
+      mf.focus({ preventScroll: true } as any);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Index of the line holding `mark` at the top level, or -1 (inside a fraction, root, matrix…). */
+const lineOf = (rows: string[], mark: string) => rows.findIndex((r) => topLevelIndexOf(r, mark) >= 0);
+
+/** Rewrite the field's lines and put the caret where `MARK` is. */
+function writeRows(mf: MathfieldElement, rows: string[]) {
+  mf.setValue(buildLines(rows, "center", "normal", false, MARK), { silenceNotifications: true });
+  if (!caretToMarker(mf)) mf.executeCommand("moveToMathfieldEnd");
+}
+
+/** Drop `mark` at `pos`, read the structure with it, and leave the field as it was. */
+function withMarkers(mf: MathfieldElement, marks: [number, string][]) {
+  const original = mf.value;
+  const sel = mf.selection;
+  // Right-most first so earlier offsets stay valid.
+  for (const [pos, mark] of [...marks].sort((a, b) => b[0] - a[0])) {
+    mf.position = pos;
+    mf.insert(mark, { silenceNotifications: true });
+  }
+  const marked = rawLatex(mf);
+  const restore = () => {
+    mf.setValue(original, { silenceNotifications: true });
+    try { mf.selection = sel; } catch { /* ignore */ }
+  };
+  return { marked, restore };
+}
+
+/** Are we at the very start of a line (or of any group)? The first atom of a cell has no LaTeX. */
+const atCellStart = (mf: MathfieldElement, p = mf.position) => p > 0 && mf.getValue(p - 1, p) === "";
+const atCellEnd = (mf: MathfieldElement, p = mf.position) => p < mf.lastOffset && mf.getValue(p, p + 1) === "";
+
+/**
+ * Enter: split the current line at the caret and continue on a new one.
+ * Returns false when nothing was done.
+ */
+function newLine(mf: MathfieldElement): boolean {
+  // Plain MathLive rows (aligned blocks written by hand, with alignment off).
+  if (NATIVE_ALIGNED.test(rawLatex(mf))) {
+    const before = mf.value;
+    mf.executeCommand("addRowAfter");
+    return mf.value !== before;
+  }
+  const pos = mf.position;
+  const { marked, restore } = withMarkers(mf, [[pos, MARK]]);
+  const doc = parseLines(marked);
+  const at = doc.align === "custom" ? -1 : lineOf(doc.rows, MARK);
+  if (at >= 0) {
+    const r = doc.rows[at];
+    const k = topLevelIndexOf(r, MARK);
+    // MARK stays at the start of the new line.
+    writeRows(mf, [...doc.rows.slice(0, at), r.slice(0, k).trim(), r.slice(k).trim(), ...doc.rows.slice(at + 1)]);
+    return true;
+  }
+  restore();
+  // Inside a fraction, root, matrix… the line can't be split there.
+  const before = mf.value;
+  mf.executeCommand("addRowAfter");
+  if (mf.value !== before) return true;
+  // Otherwise start the new line after everything.
+  writeRows(mf, [...parseLines(rawLatex(mf)).rows, MARK]);
+  return true;
+}
+
+/**
+ * Backspace / Delete across a line break, or over a selection spanning several lines.
+ * Returns true when handled (the caller then suppresses the default action).
+ */
+function deleteAcrossLines(mf: MathfieldElement, key: "Backspace" | "Delete"): boolean {
+  const r = mf.selection.ranges;
+  const lo = Math.min(...r.flat()), hi = Math.max(...r.flat());
+  const collapsed = lo === hi;
+  if (collapsed) {
+    if (key === "Backspace" ? !atCellStart(mf, lo) : !atCellEnd(mf, lo)) return false;
+    const { marked, restore } = withMarkers(mf, [[lo, MARK]]);
+    const doc = parseLines(marked);
+    const at = doc.align === "custom" ? -1 : lineOf(doc.rows, MARK);
+    if (at < 0 || doc.rows.length < 2) { restore(); return false; }
+    const rows = doc.rows.slice();
+    const k = topLevelIndexOf(rows[at], MARK);
+    const onlyMark = !rows[at].slice(0, k).trim() && key === "Backspace";
+    const atEnd = !rows[at].slice(k + MARK.length).trim() && key === "Delete";
+    if (key === "Backspace" ? at === 0 || !onlyMark : at === rows.length - 1 || !atEnd) { restore(); return false; }
+    if (key === "Backspace") rows.splice(at - 1, 2, `${rows[at - 1]}${rows[at]}`);
+    else rows.splice(at, 2, `${rows[at]}${rows[at + 1]}`);
+    writeRows(mf, rows);
+    return true;
+  }
+  const { marked, restore } = withMarkers(mf, [[lo, MARK], [hi, MARK_END]]);
+  const doc = parseLines(marked);
+  const a = doc.align === "custom" ? -1 : lineOf(doc.rows, MARK);
+  const b = doc.align === "custom" ? -1 : lineOf(doc.rows, MARK_END);
+  if (a < 0 || b <= a) { restore(); return false; }
+  const head = doc.rows[a].slice(0, topLevelIndexOf(doc.rows[a], MARK));
+  const tail = doc.rows[b].slice(topLevelIndexOf(doc.rows[b], MARK_END) + MARK_END.length);
+  const rows = [...doc.rows.slice(0, a), `${head}${MARK}${tail}`, ...doc.rows.slice(b + 1)];
+  // The lines in between are gone; so is anything between the two markers on their own lines.
+  writeRows(mf, rows);
+  return true;
+}
+
+/** True when the whole content is selected (Cmd/Ctrl + A). */
+function allSelected(mf: MathfieldElement) {
+  const r = mf.selection.ranges;
+  return mf.lastOffset > 0 && r.length === 1 && Math.min(r[0][0], r[0][1]) <= 0 && Math.max(r[0][0], r[0][1]) >= mf.lastOffset;
+}
+
+/**
+ * Keep the caret visible inside the (scrollable) editor box — and only there.
+ * MathLive's own version scrolls the whole page on every keystroke, which is what made the
+ * page jump while typing; the page is only moved when the caret would be off screen.
+ */
+function revealCaret(mf: MathfieldElement) {
+  const box = mf.parentElement;
+  const caret = mf.shadowRoot?.querySelector(".ML__caret, .ML__text-caret, .ML__latex-caret");
+  if (!box || !caret) return;
+  const c = caret.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  if (!c.height) return;
+  if (c.bottom > b.bottom - 6) box.scrollTop += c.bottom - b.bottom + 12;
+  else if (c.top < b.top + 6) box.scrollTop -= b.top - c.top + 12;
+  if (c.right > b.right - 6) box.scrollLeft += c.right - b.right + 24;
+  else if (c.left < b.left + 6) box.scrollLeft -= b.left - c.left + 24;
+  const kb = (window as any).mathVirtualKeyboard;
+  const floor = kb?.visible ? kb.boundingRect.top : window.innerHeight;
+  const cr = caret.getBoundingClientRect();
+  if (cr.bottom > floor - 8) window.scrollBy(0, cr.bottom - floor + 24);
+  else if (cr.top < 60) window.scrollBy(0, cr.top - 120);
+}
+
+/** Keep the caret solid while keys are being pressed; it only blinks when idle. */
+const CARET_CSS = `:host([data-typing]) .ML__caret::after,
+:host([data-typing]) .ML__text-caret::after,
+:host([data-typing]) .ML__latex-caret::after { animation: none !important; opacity: 1 !important; }`;
 
 const NO_MODS = { alt: false, control: false, shift: false, meta: false };
 type AnyItem = { id?: string; submenu?: unknown; visible?: unknown; onMenuSelect?: (...a: any[]) => void };
@@ -138,6 +341,43 @@ function Tile({ glyph, label, onClick, disabled }: { glyph: string; label: strin
   );
 }
 
+const icon = (d: string) => (
+  <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d={d} /></svg>
+);
+const ALIGN_OPTIONS: { value: Align; label: "align.left" | "align.center" | "align.right" | "align.relation"; icon: ReactNode }[] = [
+  { value: "left", label: "align.left", icon: icon("M2.5 4h11M2.5 8h6.5M2.5 12h9") },
+  { value: "center", label: "align.center", icon: icon("M2.5 4h11M4.75 8h6.5M3.5 12h9") },
+  { value: "right", label: "align.right", icon: icon("M2.5 4h11M7 8h6.5M4.5 12h9") },
+  // Two lines whose "=" signs sit on the same vertical.
+  { value: "relation", label: "align.relation", icon: icon("M1.5 4.75h3.5M7 3.75h2.5M7 5.75h2.5M11.25 4.75h3.25M7 10.25h2.5M7 12.25h2.5M11.25 11.25h2.25") },
+];
+const GAP_OPTIONS: { value: Gap; label: "align.gapNormal" | "align.gapRelaxed" | "align.gapLoose"; icon: ReactNode }[] = [
+  { value: "normal", label: "align.gapNormal", icon: icon("M3 6.25h10M3 9.75h10") },
+  { value: "relaxed", label: "align.gapRelaxed", icon: icon("M3 5h10M3 11h10") },
+  { value: "loose", label: "align.gapLoose", icon: icon("M3 3h10M3 13h10") },
+];
+
+function Segmented<V extends string>({ label, value, options, onChange }: { label: string; value: V | null; options: { value: V; label: string; icon: ReactNode }[]; onChange: (v: V) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex w-fit rounded-sm border border-hairline bg-elevated p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          aria-label={o.label}
+          title={o.label}
+          onClick={() => onChange(o.value)}
+          className={`grid h-7 w-8 place-items-center rounded-[4px] transition-colors ${value === o.value ? "bg-ink text-on-ink" : "text-body hover:text-ink"}`}
+        >
+          {o.icon}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function PreviewPane({ value, onChange }: Props) {
   const { t, lang } = useT();
   const ref = useRef<HTMLElement & MathfieldElement>(null);
@@ -153,6 +393,16 @@ export default function PreviewPane({ value, onChange }: Props) {
   const [inArray, setInArray] = useState(false);
   const [hover, setHover] = useState<[number, number] | null>(null);
   const [delim, setDelim] = useState<(typeof DELIMS)[number]["env"]>("pmatrix");
+  const [pref, setPref] = useState<LinePref>(loadPref);
+  const prefRef = useRef(pref);
+  prefRef.current = pref;
+  const [alignOn, setAlignOn] = useState(loadAlignOn);
+  const onRef = useRef(alignOn);
+  onRef.current = alignOn;
+  const styleRef = useRef<LineStyle>({ ...pref, brace: false });
+  const readOut = (mf: MathfieldElement) => exportLatex(mf, onRef.current, styleRef.current);
+  const loadValue = (mf: MathfieldElement, v: string) =>
+    mf.setValue(toEditModel(v, onRef.current, styleRef.current, prefRef.current), { silenceNotifications: true });
 
   useEffect(() => {
     MathfieldElement.locale = LANGS.find((l) => l.id === lang)?.mathlive ?? "en";
@@ -161,29 +411,93 @@ export default function PreviewPane({ value, onChange }: Props) {
   useEffect(() => {
     const mf = ref.current!;
     mf.mathVirtualKeyboardPolicy = "manual";
-    const onInput = () => {
-      const v = readLatex(mf);
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(CARET_CSS);
+      if (mf.shadowRoot) mf.shadowRoot.adoptedStyleSheets = [...mf.shadowRoot.adoptedStyleSheets, sheet];
+    } catch { /* older browsers: caret just keeps blinking */ }
+
+    // MathLive's own scroll-into-view moves the whole page on every keystroke.
+    mf.onScrollIntoView = () => revealCaret(mf);
+    let raf = 0;
+    const reveal = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => revealCaret(mf)); };
+    const emit = () => {
+      const v = readOut(mf);
       lastEmitted.current = v;
       cb.current(v);
     };
-    // MathLive treats Enter as "commit" and does nothing visible. Make it start a new
-    // line instead: inside a matrix/aligned/cases block this adds a row, elsewhere
-    // MathLive wraps the content in \displaylines{…}.
+    let busy = false; // our own multi-step edits (new line) shouldn't trigger the cleanup below
+    const onInput = (e: Event) => {
+      if (busy) return;
+      // Deleting everything can leave empty line/cell scaffolding behind (\begin{aligned}&\\&\end{aligned}).
+      // Nothing visible is left, so clear it completely.
+      const type = (e as InputEvent).inputType ?? "";
+      if (type.startsWith("delete") && mf.value && isEmptyStructure(rawLatex(mf))) mf.setValue("", { silenceNotifications: true });
+      emit();
+      reveal();
+    };
+    let typingTimer = 0;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Enter" || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (mf.mode === "latex") return; // Enter confirms a typed \command
+      mf.dataset.typing = "";
+      clearTimeout(typingTimer);
+      typingTimer = window.setTimeout(() => { delete mf.dataset.typing; }, 700);
+      if (e.isComposing) return;
+
+      // Select-all + delete / type / cut must remove *everything*, including empty lines.
+      if (allSelected(mf) && mf.mode !== "latex") {
+        const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
+        if (e.key === "Backspace" || e.key === "Delete") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          mf.executeCommand("deleteAll");
+          if (mf.value) mf.setValue("", { silenceNotifications: true });
+          emit();
+          return;
+        }
+        if (printable) {
+          mf.setValue("", { silenceNotifications: true }); // the key itself is then inserted normally
+          return;
+        }
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "x") {
+          setTimeout(() => { if (mf.value && isEmptyStructure(rawLatex(mf))) { mf.setValue("", { silenceNotifications: true }); emit(); } });
+          return;
+        }
+      }
+
+      if (e.altKey || e.ctrlKey || e.metaKey || mf.mode === "latex") return; // latex mode: Enter confirms a typed \command
+
+      // Deleting across a line break (or a selection spanning lines) joins the lines.
+      const del = e.key === "Backspace" || e.key === "Delete";
+      const typing = e.key.length === 1;
+      if (del || typing) {
+        const r = mf.selection.ranges;
+        const spans = r.length === 1 && r[0][0] !== r[0][1];
+        if (del || spans) {
+          let done = false;
+          busy = true;
+          try { done = deleteAcrossLines(mf, del ? (e.key as "Backspace" | "Delete") : "Backspace"); } finally { busy = false; }
+          if (done) {
+            // A joined selection leaves the caret at the join: typed characters go there next.
+            if (del) { e.preventDefault(); e.stopImmediatePropagation(); }
+            emit();
+            reveal();
+          }
+        }
+        return;
+      }
+
+      // MathLive treats Enter as "commit" and does nothing visible. Make it start a new line.
+      if (e.key !== "Enter") return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const before = mf.value;
-      mf.executeCommand("addRowAfter");
-      // Inside a fraction, root, superscript… MathLive can't split the line, so start
-      // the new line after the whole expression instead of silently doing nothing.
-      if (mf.value === before) {
-        mf.executeCommand("moveToMathfieldEnd");
-        mf.executeCommand("addRowAfter");
-      }
+      busy = true;
+      try { newLine(mf); } finally { busy = false; }
+      mf.focus({ preventScroll: true } as any);
+      emit();
+      setInArray(cursorInArray(mf));
+      reveal();
     };
-    const onSel = () => setInArray(cursorInArray(mf));
+    const onSel = () => { setInArray(cursorInArray(mf)); reveal(); };
     const onMode = () => setMode(mf.mode as Mode);
     mf.addEventListener("input", onInput);
     mf.addEventListener("keydown", onKeyDown, { capture: true });
@@ -201,6 +515,8 @@ export default function PreviewPane({ value, onChange }: Props) {
       mf.removeEventListener("mode-change", onMode);
       kb?.removeEventListener?.("virtual-keyboard-toggle", onVis);
       kb?.hide?.();
+      cancelAnimationFrame(raf);
+      clearTimeout(typingTimer);
     };
   }, []);
 
@@ -212,10 +528,10 @@ export default function PreviewPane({ value, onChange }: Props) {
   const applyExternal = useRef((v: string) => {
     const mf = ref.current;
     if (pending.current) { clearTimeout(pending.current.timer); pending.current = null; }
-    if (!mf || readLatex(mf) === v) return;
+    if (!mf || readOut(mf) === v) return;
     // keep the caret position instead of jumping to the start
     const pos = mf.position;
-    mf.setValue(v, { silenceNotifications: true });
+    loadValue(mf, v);
     lastEmitted.current = null;
     try { mf.position = Math.min(pos, mf.lastOffset); } catch { /* ignore */ }
   }).current;
@@ -266,7 +582,7 @@ export default function PreviewPane({ value, onChange }: Props) {
     if (pending.current) applyExternal(pending.current.value);
     mf.focus();
     fn(mf);
-    const v = readLatex(mf);
+    const v = readOut(mf);
     if (v !== lastEmitted.current) { lastEmitted.current = v; cb.current(v); }
     setInArray(cursorInArray(mf));
   }
@@ -281,13 +597,55 @@ export default function PreviewPane({ value, onChange }: Props) {
   // Keep the caret/selection in the mathfield when pressing drawer buttons.
   const keepFocus = (e: React.PointerEvent) => e.preventDefault();
 
+  // Alignment of multi-line equations. With a single line the choice is remembered
+  // and used as soon as Enter starts a second line.
+  const lines = useMemo(() => parseLines(value), [value]);
+  const multi = lines.rows.length > 1;
+  const curAlign: Align | null = multi ? (lines.align === "custom" ? null : lines.align) : pref.align;
+  const curGap: Gap = multi ? lines.gap : pref.gap;
+  function setLines(patch: { align?: Align; gap?: Gap; brace?: boolean }) {
+    const next: LinePref = { align: patch.align ?? curAlign ?? pref.align, gap: patch.gap ?? curGap };
+    setPref(next);
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    styleRef.current = { ...next, brace: patch.brace ?? styleRef.current.brace };
+    if (multi) act(() => {}); // re-export with the new style
+  }
+
+  // Alignment on/off: the field keeps its content, only the line layout and output change.
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
+    try { localStorage.setItem(ON_KEY, alignOn ? "1" : "0"); } catch { /* ignore */ }
+    const mf = ref.current;
+    if (!mf) return;
+    loadValue(mf, lastEmitted.current ?? value);
+    const v = readOut(mf);
+    lastEmitted.current = v;
+    if (v !== value) cb.current(v);
+  }, [alignOn]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const swatch = "h-6 w-6 rounded-full border-2 border-elevated ring-1 ring-hairline transition-shadow hover:ring-ink";
 
   return (
     <div className="relative flex flex-col">
-      <section className="card relative z-10 flex min-h-[200px] shrink-0 flex-col overflow-hidden transition-colors focus-within:border-ink/30 lg:h-(--h-vis) lg:min-h-0">
+      {/* At least --h-vis tall; grows with extra lines (up to a cap, then scrolls) so the
+          line being typed and the caret are never hidden below the edge. */}
+      <section className="card relative z-10 flex min-h-[200px] shrink-0 flex-col overflow-hidden transition-colors focus-within:border-ink/30 lg:min-h-(--h-vis)">
         <div className="flex items-center justify-between gap-2 border-b border-hairline py-1 pl-4 pr-1.5">
           <h2 className="eyebrow">{t("pane.visual")}</h2>
+          <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            className={`flex h-7 items-center gap-1 rounded-sm px-2 text-[12px] font-medium transition-colors hover:bg-hairline-soft hover:text-ink ${alignOn ? "bg-hairline-soft text-ink" : "text-mute"}`}
+            aria-pressed={alignOn}
+            title={t("align.toggleTitle")}
+            onPointerDown={keepFocus}
+            onClick={() => setAlignOn((o) => !o)}
+          >
+            {icon("M2.5 4h11M2.5 8h6.5M2.5 12h9")}
+            {t("align.toggle")}
+            <span className="font-mono text-[10px] uppercase">{alignOn ? t("align.on") : t("align.off")}</span>
+          </button>
           <button
             type="button"
             className={`grid h-7 w-7 place-items-center rounded-sm transition-colors hover:bg-hairline-soft hover:text-ink ${drawer ? "bg-hairline-soft text-ink" : "text-mute"}`}
@@ -304,8 +662,9 @@ export default function PreviewPane({ value, onChange }: Props) {
               <path d={drawer ? "M7.5 8.5 10 6l2.5 2.5" : "M7.5 6.5 10 9l2.5-2.5"} />
             </svg>
           </button>
+          </div>
         </div>
-        <div className="relative min-h-0 flex-1 overflow-auto">
+        <div className="relative max-h-[45vh] min-h-0 flex-1 overflow-auto">
           <math-field ref={ref} aria-label={t("mf.aria")} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-3 py-2">
@@ -340,6 +699,35 @@ export default function PreviewPane({ value, onChange }: Props) {
             onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) keepFocus(e); }}
           >
             <div className="grid max-h-[60vh] gap-x-6 gap-y-5 overflow-auto px-4 pb-5 pt-4 sm:grid-cols-2 lg:max-h-[min(38vh,400px)] 2xl:grid-cols-3">
+              {/* Alignment bar: one slim row at the top of the drawer. */}
+              {alignOn && <section aria-label={t("align.title")} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-hairline pb-4 sm:col-span-2 2xl:col-span-3">
+                <h3 className="eyebrow">{t("align.title")}</h3>
+                <Segmented
+                  label={t("align.title")}
+                  value={curAlign}
+                  onChange={(a) => setLines({ align: a })}
+                  options={ALIGN_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+                />
+                <Segmented
+                  label={t("align.spacing")}
+                  value={curGap}
+                  onChange={(g) => setLines({ gap: g })}
+                  options={GAP_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+                />
+                <button
+                  type="button"
+                  aria-pressed={multi && lines.brace}
+                  disabled={!multi}
+                  title={t("align.braceTitle")}
+                  onClick={() => setLines({ brace: !lines.brace })}
+                  className={`flex h-8 items-center gap-1.5 rounded-sm border px-2.5 text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-40 ${multi && lines.brace ? "border-ink bg-ink text-on-ink" : "border-hairline bg-elevated text-ink hover:border-ink"}`}
+                >
+                  <span className="font-mono text-[15px] leading-none" aria-hidden="true">{"{"}</span>
+                  {t("align.brace")}
+                </button>
+                <p className="basis-full text-[12px] text-mute">{multi ? t("align.hintMulti") : t("align.hintSingle")}</p>
+              </section>}
+
               <Group title={t("drawer.matrixSize")}>
                 <div className="flex flex-wrap items-start gap-4">
                   <div>
