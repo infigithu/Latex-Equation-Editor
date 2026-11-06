@@ -207,6 +207,8 @@
 .cm-scroller { font-family: var(--font-mono) !important; }
 math-field {
   width: 100%;
+  min-height: 100%;
+  display: block;
   font-size: 28px;
   border: 0;
   background: transparent;

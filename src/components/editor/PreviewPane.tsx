@@ -34,7 +34,7 @@ type Mode = "math" | "text" | "latex";
  *   doesn't know \placeholder and the code pane shouldn't be littered with them.
  */
 function rawLatex(mf: MathfieldElement) {
-  return mf.getValue("latex-expanded").replace(/\\placeholder(?:\[[^\]]*\])?\{\}/g, "");
+  return mf.getValue("latex-expanded");
 }
 // ---------------------------------------------------------------------------
 // Lines
@@ -204,6 +204,89 @@ function handleBackspace(mf: MathfieldElement): boolean {
   return false;
 }
 
+/** Step inside the last cell of an array if caret is after the array atom */
+function stepInsideArray(mf: MathfieldElement) {
+  const ranges = mf.selection?.ranges;
+  const isCollapsed = !ranges || ranges.length === 0 || (ranges.length === 1 && ranges[0][0] === ranges[0][1]);
+  if (!isCollapsed) return;
+  const model = (mf as any)._mathfield?.model;
+  if (!model) return;
+  if (mf.position === mf.lastOffset && mf.lastOffset > 0) {
+    if (model.at(mf.position)?.type === "array") {
+      mf.position = mf.position - 1;
+    }
+  }
+}
+
+/** Center the caret inside empty placeholder boxes (▢ in \frac, \sqrt, power...) */
+function updatePlaceholderState(mf: MathfieldElement) {
+  const model = (mf as any)._mathfield?.model;
+  if (!model) return;
+  const atPos = model.at(mf.position);
+  const nextPos = model.at(mf.position + 1);
+  const inPh = atPos?.type === "placeholder" || nextPos?.type === "placeholder" || (atPos?.type === "first" && nextPos?.type === "placeholder");
+  if (inPh) mf.dataset.inPlaceholder = "";
+  else delete mf.dataset.inPlaceholder;
+}
+
+/** Identify which row of a multiline array the caret is currently in. */
+function getActiveRow(mf: MathfieldElement): number {
+  const model = (mf as any)._mathfield?.model;
+  const array = model?.root?.children?.find((c: any) => c.type === "array");
+  if (!array || !array.rows || array.rows.length < 2) return 0;
+  const pos = mf.position;
+  for (let r = 0; r < array.rows.length; r++) {
+    const cell = array.getCell(r, 0);
+    if (!cell || cell.length === 0) continue;
+    const start = model.offsetOf(cell[0]);
+    const end = model.offsetOf(cell[cell.length - 1]);
+    if (pos >= start && pos <= end) return r;
+  }
+  return 0;
+}
+
+/** Check if the current selection covers an entire row of a multiline array. */
+function getSelectedRow(mf: MathfieldElement): number | null {
+  const model = (mf as any)._mathfield?.model;
+  const array = model?.root?.children?.find((c: any) => c.type === "array");
+  if (!array || !array.rows || array.rows.length < 2) return null;
+  const ranges = mf.selection?.ranges;
+  if (!ranges || ranges.length === 0) return null;
+  const selStart = Math.min(ranges[0][0], ranges[0][1]);
+  const selEnd = Math.max(ranges[0][0], ranges[0][1]);
+  for (let r = 0; r < array.rows.length; r++) {
+    const cell = array.getCell(r, 0);
+    if (!cell || cell.length === 0) continue;
+    const start = model.offsetOf(cell[0]);
+    const end = model.offsetOf(cell[cell.length - 1]);
+    if (selStart <= start && selEnd >= end) return r;
+  }
+  return null;
+}
+
+/** Delete a specific line from a multiline equation without touching the others. */
+function deleteRow(mf: MathfieldElement, rowIndex: number): boolean {
+  const parsed = parseLines(mf.getValue());
+  const rows = [...parsed.rows];
+  if (rows.length < 2) return false;
+  const r = Math.max(0, Math.min(rows.length - 1, rowIndex));
+  rows.splice(r, 1);
+  if (rows.length === 1) {
+    mf.setValue(rows[0], { silenceNotifications: true });
+    mf.position = mf.lastOffset;
+  } else {
+    mf.setValue(`\\begin{gathered}${rows.join("\\\\")}\\end{gathered}`, { silenceNotifications: true });
+    const nextModel = (mf as any)._mathfield?.model;
+    const nextArray = nextModel?.root?.children?.find((c: any) => c.type === "array");
+    const targetRow = Math.min(r, rows.length - 1);
+    const targetCell = nextArray?.getCell(targetRow, 0);
+    if (targetCell && targetCell.length > 0) {
+      mf.position = nextModel.offsetOf(targetCell[0]);
+    }
+  }
+  return true;
+}
+
 /** True when the whole content is selected (Cmd/Ctrl + A). */
 function allSelected(mf: MathfieldElement) {
   const r = mf.selection.ranges;
@@ -264,10 +347,11 @@ function AlignSwitch({ checked, onChange }: { checked: boolean; onChange: (v: bo
   );
 }
 
-/** Keep the caret solid while keys are being pressed; it only blinks when idle. */
+/** Keep the caret solid while keys are being pressed; it only blinks when idle. Center inside placeholder box. */
 const CARET_CSS = `:host([data-typing]) .ML__caret::after,
 :host([data-typing]) .ML__text-caret::after,
-:host([data-typing]) .ML__latex-caret::after { animation: none !important; opacity: 1 !important; }`;
+:host([data-typing]) .ML__latex-caret::after { animation: none !important; opacity: 1 !important; }
+:host([data-in-placeholder]) .ML__caret::after { left: 0.35em !important; }`;
 
 const NO_MODS = { alt: false, control: false, shift: false, meta: false };
 type AnyItem = { id?: string; submenu?: unknown; visible?: unknown; onMenuSelect?: (...a: any[]) => void };
@@ -471,6 +555,8 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
   const onRef = useRef(alignOn);
   onRef.current = alignOn;
   const styleRef = useRef<LineStyle>({ ...pref, brace: false });
+  const isExplicitSelectAll = useRef(false);
+  const activeRowRef = useRef(0);
   const readOut = (mf: MathfieldElement) => exportLatex(mf, onRef.current, styleRef.current);
   const loadValue = (mf: MathfieldElement, v: string) =>
     mf.setValue(toEditModel(v, onRef.current, styleRef.current, prefRef.current), { silenceNotifications: true });
@@ -504,6 +590,7 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
       // Nothing visible is left, so clear it completely.
       const type = (e as InputEvent).inputType ?? "";
       if (type.startsWith("delete") && mf.value && isEmptyStructure(rawLatex(mf))) mf.setValue("", { silenceNotifications: true });
+      updatePlaceholderState(mf);
       emit();
       reveal();
     };
@@ -519,25 +606,108 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
       }
     };
     let typingTimer = 0;
+    let tapCount = 0;
+    let lastTapTime = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+    const onPointerDown = (e: PointerEvent) => {
+      stepInsideArray(mf);
+      const now = Date.now();
+      if (now - lastTapTime < 500 && Math.abs(e.clientX - lastTapX) < 20 && Math.abs(e.clientY - lastTapY) < 20) {
+        tapCount++;
+      } else {
+        tapCount = 1;
+      }
+      lastTapTime = now;
+      lastTapX = e.clientX;
+      lastTapY = e.clientY;
+
+      if (tapCount >= 3 || e.detail >= 3) {
+        const model = (mf as any)._mathfield?.model;
+        const array = model?.root?.children?.find((c: any) => c.type === "array");
+        if (array && array.rows && array.rows.length >= 2) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const r = activeRowRef.current;
+          const cell = array.getCell(r, 0);
+          if (cell && cell.length > 0) {
+            const start = model.offsetOf(cell[0]);
+            const end = model.offsetOf(cell[cell.length - 1]);
+            mf.selection = { ranges: [[start, end]], direction: "forward" };
+          }
+          return;
+        }
+      }
+
+      const ranges = mf.selection?.ranges;
+      const isCollapsed = !ranges || ranges.length === 0 || (ranges.length === 1 && ranges[0][0] === ranges[0][1]);
+      if (isCollapsed) {
+        activeRowRef.current = getActiveRow(mf);
+        isExplicitSelectAll.current = false;
+      }
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       mf.dataset.typing = "";
       clearTimeout(typingTimer);
       typingTimer = window.setTimeout(() => { delete mf.dataset.typing; }, 700);
       if (e.isComposing) return;
 
-      // Select-all + delete / type / cut must remove *everything*, including empty lines.
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+        isExplicitSelectAll.current = true;
+        return;
+      }
+
+      // Select-all + delete / type / cut
       if (allSelected(mf) && mf.mode !== "latex") {
+        const isMulti = parseLines(mf.getValue()).rows.length > 1;
         const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
         if (e.key === "Backspace" || e.key === "Delete") {
           e.preventDefault();
           e.stopImmediatePropagation();
-          mf.executeCommand("deleteAll");
-          if (mf.value) mf.setValue("", { silenceNotifications: true });
+          if (isExplicitSelectAll.current || !isMulti) {
+            mf.executeCommand("deleteAll");
+            if (mf.value) mf.setValue("", { silenceNotifications: true });
+            emit();
+            return;
+          }
+          // Multi-line equation and NOT explicit Select All (e.g. triple-clicked line):
+          busy = true;
+          try {
+            deleteRow(mf, activeRowRef.current);
+          } finally {
+            busy = false;
+          }
           emit();
+          setInArray(cursorInArray(mf));
+          reveal();
           return;
         }
         if (printable) {
-          mf.setValue("", { silenceNotifications: true }); // the key itself is then inserted normally
+          if (isExplicitSelectAll.current || !isMulti) {
+            mf.setValue("", { silenceNotifications: true }); // the key itself is then inserted normally
+            return;
+          }
+          busy = true;
+          try {
+            const parsed = parseLines(mf.getValue());
+            const rows = [...parsed.rows];
+            const r = Math.max(0, Math.min(rows.length - 1, activeRowRef.current));
+            rows[r] = e.key;
+            mf.setValue(`\\begin{gathered}${rows.join("\\\\")}\\end{gathered}`, { silenceNotifications: true });
+            const nextModel = (mf as any)._mathfield?.model;
+            const nextArray = nextModel?.root?.children?.find((c: any) => c.type === "array");
+            const targetCell = nextArray?.getCell(r, 0);
+            if (targetCell && targetCell.length > 0) {
+              mf.position = nextModel.offsetOf(targetCell[targetCell.length - 1]);
+            }
+          } finally {
+            busy = false;
+          }
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          emit();
+          setInArray(cursorInArray(mf));
+          reveal();
           return;
         }
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "x") {
@@ -547,6 +717,25 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
       }
 
       if (e.altKey || e.ctrlKey || e.metaKey || mf.mode === "latex") return; // latex mode: Enter confirms a typed \command
+
+      // If an entire row is selected in a multiline equation, delete that row
+      if (e.key === "Backspace" || e.key === "Delete") {
+        const selRow = getSelectedRow(mf);
+        if (selRow !== null) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          busy = true;
+          try {
+            deleteRow(mf, selRow);
+          } finally {
+            busy = false;
+          }
+          emit();
+          setInArray(cursorInArray(mf));
+          reveal();
+          return;
+        }
+      }
 
       // Backspace handling at beginning of line / empty line
       if (e.key === "Backspace") {
@@ -584,9 +773,24 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
         return;
       }
     };
-    const onSel = () => { setInArray(cursorInArray(mf)); reveal(); };
-    const onMode = () => setMode(mf.mode as Mode);
+    const onSel = () => {
+      stepInsideArray(mf);
+      const ranges = mf.selection?.ranges;
+      const isCollapsed = !ranges || ranges.length === 0 || (ranges.length === 1 && ranges[0][0] === ranges[0][1]);
+      if (isCollapsed) {
+        activeRowRef.current = getActiveRow(mf);
+        isExplicitSelectAll.current = false;
+      }
+      updatePlaceholderState(mf);
+      setInArray(cursorInArray(mf));
+      reveal();
+    };
+    const onMode = () => {
+      updatePlaceholderState(mf);
+      setMode(mf.mode as Mode);
+    };
     const onFocusIn = () => onFocusRef.current?.();
+    mf.addEventListener("pointerdown", onPointerDown, { capture: true });
     mf.addEventListener("input", onInput);
     mf.addEventListener("beforeinput", onBeforeInput as any);
     mf.addEventListener("keydown", onKeyDown, { capture: true });
@@ -600,10 +804,17 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
         if (!m) return;
         m.focus();
         m.insert(text, { selectionMode: "placeholder", focus: true });
+        updatePlaceholderState(m);
         emit();
         reveal();
       },
-      focus: () => ref.current?.focus(),
+      focus: () => {
+        const m = ref.current;
+        if (!m) return;
+        m.focus();
+        stepInsideArray(m);
+        updatePlaceholderState(m);
+      },
       hasFocus: () => !!ref.current?.hasFocus(),
     });
 
@@ -613,6 +824,7 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
     const onVis = () => setKbOpen(!!kb?.visible);
     kb?.addEventListener?.("virtual-keyboard-toggle", onVis);
     return () => {
+      mf.removeEventListener("pointerdown", onPointerDown, { capture: true });
       mf.removeEventListener("input", onInput);
       mf.removeEventListener("beforeinput", onBeforeInput as any);
       mf.removeEventListener("keydown", onKeyDown, { capture: true });
@@ -639,7 +851,11 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
     const pos = mf.position;
     loadValue(mf, v);
     lastEmitted.current = null;
-    try { mf.position = Math.min(pos, mf.lastOffset); } catch { /* ignore */ }
+    try {
+      mf.position = Math.min(pos, mf.lastOffset);
+      stepInsideArray(mf);
+      updatePlaceholderState(mf);
+    } catch { /* ignore */ }
   }).current;
 
   useEffect(() => {
@@ -758,8 +974,20 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
             </button>
           </div>
         </div>
-        <div className="relative max-h-[45vh] min-h-0 flex-1 overflow-auto">
-          <math-field ref={ref} aria-label={t("mf.aria")} />
+        <div
+          className="relative max-h-[45vh] min-h-0 flex-1 overflow-auto cursor-text"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              const m = ref.current;
+              if (m) {
+                m.focus();
+                stepInsideArray(m);
+                updatePlaceholderState(m);
+              }
+            }
+          }}
+        >
+          <math-field ref={ref} aria-label={t("mf.aria")} className="min-h-full block" />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-3 py-2">
           <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-mute" aria-label={t("mf.shortcuts")}>
@@ -961,7 +1189,7 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
                   <button type="button" className="btn" onClick={() => run("cutToClipboard")}>{t("drawer.cut")}</button>
                   <button type="button" className="btn" onClick={() => run("copyToClipboard")}>{t("drawer.copy")}</button>
                   <button type="button" className="btn" onClick={() => run("pasteFromClipboard")}>{t("drawer.paste")}</button>
-                  <button type="button" className="btn" onClick={() => run("selectAll")}>{t("drawer.selectAll")}</button>
+                  <button type="button" className="btn" onClick={() => { isExplicitSelectAll.current = true; run("selectAll"); }}>{t("drawer.selectAll")}</button>
                   <button type="button" className="btn danger" onClick={() => run("deleteAll")}>{t("drawer.clear")}</button>
                 </div>
               </Group>
