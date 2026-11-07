@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "deploy": "astro build && wrangler pages deploy dist --project-name latex-equation-editor",
     "astro": "astro"
   },
   "dependencies": {
@@ -37,6 +38,7 @@
     "tailwindcss": "^4.3.4"
   },
   "devDependencies": {
-    "@types/katex": "^0.16.8"
+    "@types/katex": "^0.16.8",
+    "wrangler": "^4.158.0"
   }
 }
