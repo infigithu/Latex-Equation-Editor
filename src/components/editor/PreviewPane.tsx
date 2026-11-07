@@ -908,7 +908,7 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
     if (v !== lastEmitted.current) { lastEmitted.current = v; cb.current(v); }
     setInArray(cursorInArray(mf));
   }
-  const run = (cmd: Parameters<MathfieldElement["executeCommand"]>[0]) => act((mf) => mf.executeCommand(cmd));
+  const run = (cmd: string) => act((mf) => mf.executeCommand(cmd as never));
   const insert = (latex: string) => act((mf) => mf.insert(latex, { selectionMode: "placeholder", focus: true }));
   const style = (s: Record<string, string>, toggle = true) => act((mf) => mf.applyStyle(s as any, toggle ? { operation: "toggle" } : undefined));
   const menu = (id: string) => act((mf) => findMenuItem(mf.menuItems, id)?.onMenuSelect?.());
