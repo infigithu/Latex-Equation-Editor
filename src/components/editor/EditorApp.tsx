@@ -297,10 +297,10 @@ export default function EditorApp() {
           <div className="h-8 w-20 rounded-pill border border-hairline bg-elevated/40 animate-pulse" />
         </div>
         <div className="flex flex-1 flex-col gap-3 lg:min-h-[calc(100dvh-125px)] lg:flex-row lg:gap-0">
-          <div className="card min-h-[260px] flex-1 lg:w-(--w-code) lg:shrink-0 animate-pulse bg-elevated/20" />
+          <div className="card order-last min-h-[260px] flex-1 lg:order-none lg:w-(--w-code) lg:shrink-0 animate-pulse bg-elevated/20" />
           <div className="hidden lg:block w-3" />
           <div className="flex flex-1 flex-col gap-3 lg:gap-0">
-            <div className="card h-(--h-vis) animate-pulse bg-elevated/20" />
+            <div className="card min-h-[180px] shrink-0 animate-pulse bg-elevated/20 lg:h-(--h-vis)" />
             <div className="hidden lg:block h-3" />
             <div className="card min-h-[180px] flex-1 animate-pulse bg-elevated/20" />
             <div className="hidden lg:block h-3" />

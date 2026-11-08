@@ -11,5 +11,8 @@ export default defineConfig({
     plugins: [tailwindcss()]
   },
 
+  // Inline the (small) stylesheets so first paint doesn't wait on CSS round trips.
+  build: { inlineStylesheets: 'always' },
+
   integrations: [react()]
 });
