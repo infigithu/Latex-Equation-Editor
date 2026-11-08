@@ -57,7 +57,10 @@ export const PRIVATE_PAGES = ["/library"] as const;
 
 /** "/symbols" → "/fr/symbols"; "/" → "/fr/"; English is unprefixed. */
 export function localePath(lang: Lang, path: string): string {
-  const clean = stripLocale(path);
+  // Hosting (Cloudflare Pages) 308-redirects "/x" → "/x/", so always emit the trailing-slash form
+  // to keep sitemap, canonical, hreflang and internal links pointing at non-redirecting URLs.
+  const stripped = stripLocale(path);
+  const clean = stripped.endsWith("/") ? stripped : `${stripped}/`;
   if (lang === DEFAULT_LANG) return clean;
   return clean === "/" ? `/${lang}/` : `/${lang}${clean}`;
 }
