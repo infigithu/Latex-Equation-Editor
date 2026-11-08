@@ -89,6 +89,7 @@ const urlFor = (l: Lang) => new URL(localePath(l, path), origin).href;
     </script>
     <meta name="theme-color" content="#fafafa" />
     <link rel="manifest" href="/site.webmanifest" />
+    <slot name="head" />
     <script is:inline define:vars={{ pages: ["/", "/symbols", "/examples", "/about", "/contact", "/privacy", "/terms", "/library"] }}>
       // Returning visitors who chose a language are taken to it. Crawlers have no saved choice, so they are never redirected.
       try {

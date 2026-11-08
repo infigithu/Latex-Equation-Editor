@@ -1,0 +1,138 @@
+---
+/**
+ * Static stand-in for <EditorApp client:only> shown until its JS has loaded.
+ *
+ * It mirrors the editor's real markup (same classes, same CSS size variables), and the
+ * output card holds the default equation pre-rendered by KaTeX at build time. That lets
+ * the page's largest element paint with the HTML instead of after ~500 KB of JS, which
+ * is what mobile LCP measures. React replaces this subtree wholesale when it mounts.
+ *
+ * Keep it in sync with the layout in EditorApp.tsx: if the boxes drift apart, the editor
+ * visibly jumps when it takes over.
+ */
+import { st } from "../../lib/i18n-server";
+import type { Lang } from "../../lib/locales";
+import { renderLatex } from "../../lib/render";
+import { DEFAULT_LATEX } from "../../lib/store";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { html } = renderLatex(DEFAULT_LATEX);
+---
+
+<div
+  data-editor-fallback
+  class="mx-auto flex w-full max-w-[1800px] flex-col px-3 pb-3 sm:px-4"
+  style="--w-code:400px;--w-pal:340px;--h-vis:220px"
+  aria-hidden="true"
+  inert
+>
+  <div class="sticky top-[57px] z-30 -mx-3 flex flex-wrap items-center gap-2 bg-canvas px-3 py-3 sm:-mx-4 sm:px-4">
+    <div class="flex h-8 min-w-[220px] flex-1 items-center rounded-sm border border-hairline bg-elevated sm:max-w-md">
+      <span class="min-w-0 flex-1 truncate px-2 pl-8 text-[14px] text-faint">{st(lang, "editor.titlePh")}</span>
+    </div>
+    <span class="btn">{st(lang, "editor.save")}</span>
+    <div class="ml-auto flex items-center gap-2">
+      <div class="inline-flex h-8 items-stretch overflow-hidden rounded-sm bg-ink text-on-ink">
+        <span class="inline-flex items-center gap-1.5 pl-3 pr-2.5 text-[14px] font-medium">
+          <svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5.25" y="5.25" width="8" height="8" rx="1.75" /><path d="M10.75 5.25V3.5a1.25 1.25 0 0 0-1.25-1.25H3.5A1.25 1.25 0 0 0 2.25 3.5v6a1.25 1.25 0 0 0 1.25 1.25h1.75" /></svg>
+          {st(lang, "copy.latex")}
+        </span>
+        <span class="my-1.5 w-px bg-on-ink/25"></span>
+        <span class="w-8"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-3 lg:min-h-[calc(100dvh-125px)] lg:flex-row lg:gap-0">
+    <div class="order-last flex min-h-[260px] min-w-0 flex-col lg:relative lg:order-none lg:min-h-0 lg:w-(--w-code) lg:shrink-0">
+      <section class="card flex min-h-0 flex-1 flex-col overflow-hidden lg:absolute lg:inset-0">
+        <div class="flex h-9 items-center border-b border-hairline pl-4"><h2 class="eyebrow">{st(lang, "pane.code")}</h2></div>
+      </section>
+    </div>
+    <div class="hidden w-3 shrink-0 lg:block"></div>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-3 lg:gap-0">
+      <div class="relative flex shrink-0 flex-col">
+        {/* Below lg the real card's height comes from its shortcut footer, which wraps on narrow screens. */}
+        <section class="card relative z-10 flex min-h-[234px] min-[328px]:min-h-[210px] min-[480px]:min-h-[182px] shrink-0 flex-col overflow-hidden lg:min-h-(--h-vis)">
+          <div class="flex h-9 items-center border-b border-hairline pl-4"><h2 class="eyebrow">{st(lang, "pane.visual")}</h2></div>
+        </section>
+      </div>
+      <div class="hidden h-3 shrink-0 lg:block"></div>
+      <section data-fb-output class="card flex min-h-[180px] flex-1 flex-col overflow-hidden lg:min-h-0 lg:flex-none lg:h-[max(160px,calc(100dvh-137px-var(--h-vis)))]">
+        <div class="flex items-center justify-between border-b border-hairline py-1.5 pl-4 pr-3">
+          <h2 class="eyebrow">{st(lang, "pane.output")}</h2>
+          <span class="h-[20px] w-28 rounded-full border border-hairline bg-hairline-soft sm:w-32"></span>
+        </div>
+        <div class="grid min-h-0 flex-1 place-items-center overflow-auto p-4 text-[28px] text-ink">
+          <div data-fb-eq set:html={html} />
+          <script is:inline define:vars={{ def: DEFAULT_LATEX }}>
+            // Runs before first paint. Returning visitors may have their own equation, zoom or
+            // pane sizes saved; match those or hide the stand-in equation so it never flashes
+            // something the editor will then replace.
+            try {
+              var eq = document.querySelector("[data-editor-fallback] [data-fb-eq]");
+              var root = eq.closest("[data-editor-fallback]");
+              var draft = localStorage.getItem("lee:draft");
+              var zoom = parseFloat(localStorage.getItem("lee:output-zoom") || "1");
+              var other =
+                /(^#|&)eq=/.test(location.hash) ||
+                /[?&](eq|load)=/.test(location.search) ||
+                (draft !== null && draft !== def);
+              // Either way it starts hidden. KaTeX's fonts are font-display:block, so painting
+              // before they arrive shows the equation glyph by glyph; the browser records that
+              // first partial paint as the page's largest one and then counts the editor's
+              // later full render instead (a much later LCP). Reveal it once, fonts ready.
+              eq.style.visibility = "hidden";
+              if (!other) {
+                if (zoom && zoom !== 1) eq.style.transform = "scale(" + Math.max(0.4, Math.min(2.5, zoom)) + ")";
+                // EditorApp awaits this before mounting. If React swaps the stand-in out too soon
+                // after its paint, Chrome drops that paint's LCP entry, so wait until the browser
+                // has reported it (capped; browsers without the LCP API just wait one frame).
+                window.__leeFallbackPainted = new Promise(function (done) {
+                  var shown = false;
+                  var show = function () {
+                    if (shown) return;
+                    shown = true;
+                    eq.style.visibility = "";
+                    try {
+                      var po = new PerformanceObserver(function (list) {
+                        if (list.getEntries().some(function (e) { return e.element && eq.contains(e.element); })) { po.disconnect(); done(); }
+                      });
+                      po.observe({ type: "largest-contentful-paint", buffered: true });
+                      setTimeout(function () { po.disconnect(); done(); }, 500);
+                    } catch (e) {
+                      requestAnimationFrame(function () { setTimeout(done, 0); });
+                    }
+                  };
+                  Promise.all(["1em KaTeX_Main", "italic 1em KaTeX_Math", "1em KaTeX_Size2"].map(function (f) { return document.fonts.load(f); })).then(show, show);
+                  setTimeout(show, 3000);
+                });
+              }
+              var size = JSON.parse(localStorage.getItem("lee:layout") || "null");
+              if (size && typeof size === "object") {
+                if (size.code) root.style.setProperty("--w-code", size.code + "px");
+                if (size.palette) root.style.setProperty("--w-pal", size.palette + "px");
+                if (size.visual) root.style.setProperty("--h-vis", Math.max(180, size.visual) + "px");
+                if (size.output) {
+                  var out = root.querySelector("[data-fb-output]");
+                  out.className = out.className.replace(/\slg:h-\[\S+/, "");
+                  out.style.height = Math.max(160, size.output) + "px";
+                }
+              }
+            } catch (e) {}
+          </script>
+        </div>
+      </section>
+      <div class="hidden h-3 shrink-0 lg:block"></div>
+    </div>
+    <div class="hidden w-3 shrink-0 lg:block"></div>
+
+    <div class="flex h-[520px] min-w-0 flex-col lg:relative lg:h-auto lg:min-h-0 lg:w-(--w-pal) lg:shrink-0">
+      <div class="flex h-full min-h-0 flex-col lg:absolute lg:inset-0">
+        <div class="card flex h-full flex-col overflow-hidden"></div>
+      </div>
+    </div>
+  </div>
+</div>

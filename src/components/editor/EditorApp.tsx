@@ -11,6 +11,12 @@ import SymbolPalette from "./SymbolPalette";
 import CopyMenu from "./CopyMenu";
 import Splitter from "./Splitter";
 
+// The page's static stand-in (EditorFallback.astro) publishes this once its pre-rendered
+// equation has painted. Waiting for it keeps that paint as the page's LCP instead of
+// letting a fast mount replace the stand-in first. Resolves at once when there is none.
+declare global { interface Window { __leeFallbackPainted?: Promise<void> } }
+if (typeof window !== "undefined") await window.__leeFallbackPainted;
+
 const LAYOUT_KEY = "lee:layout";
 const DEFAULT_SIZE = { code: 400, palette: 340, visual: 220, output: 0 };
 const MIN_VISUAL = 180;
@@ -164,13 +170,40 @@ function ZoomBar({ zoom, onChange, onReset }: { zoom: number; onChange: (z: numb
   );
 }
 
+/** Saved pane sizes, read synchronously so the very first frame already has the final layout. */
+function initialSize(): typeof DEFAULT_SIZE {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null");
+    // The visual editor can't be shorter than one line of math plus its bars (MIN_VISUAL);
+    // older saved layouts may hold a smaller value.
+    if (saved && typeof saved === "object") {
+      return {
+        ...DEFAULT_SIZE,
+        ...saved,
+        visual: Math.max(MIN_VISUAL, saved.visual ?? DEFAULT_SIZE.visual),
+        output: saved.output ? Math.max(MIN_OUTPUT, saved.output) : 0,
+      };
+    }
+  } catch { /* ignore */ }
+  return DEFAULT_SIZE;
+}
+
+function initialTitle(): string {
+  const hashTitle = readHashTitle();
+  if (hashTitle !== null) return hashTitle;
+  try { return localStorage.getItem("lee:draft:title") ?? ""; } catch { return ""; }
+}
+
 export default function EditorApp() {
   const { t } = useT();
+  // This island is client:only, so the browser state is available on the first render.
+  // Loading it here (not in an effect) means the editor mounts once, in its final layout,
+  // instead of painting a placeholder that then gets swapped out (a large layout shift).
+  initStore();
   const latex = useStore($latex);
   const macrosSrc = useStore($macros);
   const currentId = useStore($currentId);
-  const [ready, setReady] = useState(false);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [toast, setToast] = useState("");
   const [macrosOpen, setMacrosOpen] = useState(false);
   const [zoom, setZoom] = useState(() => {
@@ -183,7 +216,7 @@ export default function EditorApp() {
   });
   const code = useRef<CodePaneHandle | null>(null);
   const toastTimer = useRef<number>(0);
-  const [size, setSize] = useState(DEFAULT_SIZE);
+  const [size, setSize] = useState(initialSize);
 
   useEffect(() => {
     try {
@@ -192,34 +225,15 @@ export default function EditorApp() {
   }, [zoom]);
 
   useEffect(() => {
-    initStore();
-    try {
-      const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null");
-      // The visual editor can't be shorter than one line of math plus its bars (MIN_VISUAL);
-      // older saved layouts may hold a smaller value.
-      if (saved && typeof saved === "object") {
-        setSize((s) => ({
-          ...s,
-          ...saved,
-          visual: Math.max(MIN_VISUAL, saved.visual ?? s.visual),
-          output: saved.output ? Math.max(MIN_OUTPUT, saved.output) : 0,
-        }));
-      }
-    } catch { /* ignore */ }
-    const hashTitle = readHashTitle();
-    const draftTitle = typeof localStorage !== "undefined" ? localStorage.getItem("lee:draft:title") : null;
+    // Opening a saved equation (?load=id) needs IndexedDB, which is async; the panes
+    // follow $latex, so they simply update once it arrives.
     const id = new URLSearchParams(location.search).get("load");
-    (async () => {
-      if (id) {
+    if (id) {
+      (async () => {
         const e = await getEquation(id);
         if (e) { $latex.set(e.latex); $currentId.set(e.id); setTitle(e.title); }
-      } else if (hashTitle !== null) {
-        setTitle(hashTitle);
-      } else if (draftTitle) {
-        setTitle(draftTitle);
-      }
-      setReady(true);
-    })();
+      })();
+    }
     return () => clearTimeout(toastTimer.current);
   }, []);
 
@@ -229,13 +243,14 @@ export default function EditorApp() {
   };
 
   // Persist pane sizes once dragging settles, not on every pointermove.
+  const sizeChanged = useRef(false);
   useEffect(() => {
-    if (!ready) return;
+    if (!sizeChanged.current) { sizeChanged.current = true; return; }
     const id = window.setTimeout(() => {
       try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(size)); } catch { /* ignore */ }
     }, 300);
     return () => clearTimeout(id);
-  }, [size, ready]);
+  }, [size]);
 
   const macros = useMemo(() => parseMacros(macrosSrc), [macrosSrc]);
   // Render the output from a deferred copy so a long equation can't block typing:
@@ -285,32 +300,6 @@ export default function EditorApp() {
       visual.current?.insert(text);
     }
   }, []);
-
-  if (!ready) {
-    return (
-      <div
-        className="mx-auto flex w-full max-w-[1800px] min-h-[calc(100dvh-125px)] flex-col px-3 pb-3 sm:px-4"
-        style={{ "--w-code": `${size.code}px`, "--w-pal": `${size.palette}px`, "--h-vis": `${size.visual}px` } as React.CSSProperties}
-      >
-        <div className="sticky top-[57px] z-30 -mx-3 flex flex-wrap items-center gap-2 bg-canvas px-3 py-3 sm:-mx-4 sm:px-4">
-          <div className="h-8 flex-1 rounded-sm border border-hairline bg-elevated/40 sm:max-w-md animate-pulse" />
-          <div className="h-8 w-20 rounded-pill border border-hairline bg-elevated/40 animate-pulse" />
-        </div>
-        <div className="flex flex-1 flex-col gap-3 lg:min-h-[calc(100dvh-125px)] lg:flex-row lg:gap-0">
-          <div className="card order-last min-h-[260px] flex-1 lg:order-none lg:w-(--w-code) lg:shrink-0 animate-pulse bg-elevated/20" />
-          <div className="hidden lg:block w-3" />
-          <div className="flex flex-1 flex-col gap-3 lg:gap-0">
-            <div className="card min-h-[180px] shrink-0 animate-pulse bg-elevated/20 lg:h-(--h-vis)" />
-            <div className="hidden lg:block h-3" />
-            <div className="card min-h-[180px] flex-1 animate-pulse bg-elevated/20" />
-            <div className="hidden lg:block h-3" />
-          </div>
-          <div className="hidden lg:block w-3" />
-          <div className="card h-[520px] lg:h-auto lg:w-(--w-pal) lg:shrink-0 animate-pulse bg-elevated/20" />
-        </div>
-      </div>
-    );
-  }
 
   const vw = typeof window === "undefined" ? 1400 : window.innerWidth;
   const vh = typeof window === "undefined" ? 900 : window.innerHeight;

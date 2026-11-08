@@ -2,11 +2,18 @@
 import Layout from "../layouts/Layout.astro";
 import Footer from "../components/Footer.astro";
 import EditorApp from "../components/editor/EditorApp.tsx";
+import EditorFallback from "../components/editor/EditorFallback.astro";
 import HomeSeoContent from "../components/HomeSeoContent.astro";
 import InfoLinks from "../components/InfoLinks.astro";
 import { getPages } from "../lib/pages";
 import { plain } from "../lib/markup";
 import { localePath, langMeta, type Lang } from "../lib/locales";
+// The editor's stand-in equation (EditorFallback) is the page's largest paint. KaTeX's fonts
+// use font-display:block, so preload the ones that equation needs: it then paints in one go
+// instead of glyph by glyph, which would leave the full-size paint to the JS-rendered editor.
+import katexMain from "katex/dist/fonts/KaTeX_Main-Regular.woff2?url";
+import katexMath from "katex/dist/fonts/KaTeX_Math-Italic.woff2?url";
+import katexSize2 from "katex/dist/fonts/KaTeX_Size2-Regular.woff2?url";
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -34,8 +41,11 @@ const jsonLd = [
 ---
 
 <Layout lang={lang} path="/" title={meta.home.title} description={meta.home.description} keywords={meta.home.keywords} jsonLd={jsonLd} bare>
+  {[katexMain, katexMath, katexSize2].map((href) => <link slot="head" rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
   <div class="min-h-[calc(100dvh-57px)] w-full">
-    <EditorApp client:only="react" />
+    <EditorApp client:only="react">
+      <EditorFallback slot="fallback" lang={lang} />
+    </EditorApp>
   </div>
   <InfoLinks lang={lang} />
   <HomeSeoContent lang={lang} />

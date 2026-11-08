@@ -21,7 +21,7 @@ export default function PreviewPane(props: Props) {
       fallback={
         // Same box as the real card (see PreviewPaneImpl) so nothing moves when it loads.
         <div className="relative flex flex-col">
-          <div className="card relative z-10 min-h-[180px] shrink-0 animate-pulse bg-elevated/20 lg:min-h-(--h-vis)" aria-hidden="true" />
+          <div className="card relative z-10 min-h-[234px] min-[328px]:min-h-[210px] min-[480px]:min-h-[182px] shrink-0 animate-pulse bg-elevated/20 lg:min-h-(--h-vis)" aria-hidden="true" />
         </div>
       }
     >

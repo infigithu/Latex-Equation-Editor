@@ -887,9 +887,13 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
     } catch { /* ignore */ }
   }).current;
 
+  const initialValue = useRef(true);
   useEffect(() => {
     const mf = ref.current;
     if (!mf) return;
+    // The field mounts empty: fill it right away rather than after the debounce, or it
+    // paints one line tall and then grows, pushing everything below it (a layout shift).
+    if (initialValue.current) { initialValue.current = false; applyExternal(value); return; }
     if (value === lastEmitted.current) return; // echo of our own edit
     if (mf.hasFocus()) return; // visual editor has focus, don't clobber active typing
     if (pending.current) clearTimeout(pending.current.timer);
