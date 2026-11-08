@@ -43,26 +43,49 @@ const CheckIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
 const Tile = memo(function Tile({ s, copied, onCopy, t }: { s: Sym; copied: boolean; onCopy: (code: string) => void; t: T }) {
   const code = codeOf(s);
   const len = visLen(s.latex);
+  const name = nameOf(s);
   const span = len > 22 ? "col-span-full sm:col-span-4" : len > 9 ? "col-span-2" : "";
+
+  const nameSize =
+    name.length > 22
+      ? "text-[8px] leading-[9.5px]"
+      : name.length > 14
+      ? "text-[9.5px] leading-[11px]"
+      : name.length > 9
+      ? "text-[10px] leading-[12px]"
+      : "text-[11.5px] leading-tight";
+
   return (
     <li className={span}>
       <button
         type="button"
         onClick={() => onCopy(code)}
-        title={`${nameOf(s)} — ${code}`}
         aria-label={t("sym.copy", { code })}
-        className={`flex h-[72px] w-full min-w-0 flex-col overflow-hidden rounded-sm border bg-elevated text-left transition-colors hover:border-ink ${copied ? "border-ink" : "border-hairline"}`}
+        className={`group relative flex h-[78px] w-full min-w-0 flex-col justify-between overflow-hidden rounded-md border bg-elevated text-left transition-colors hover:border-ink ${copied ? "border-ink" : "border-hairline"}`}
       >
-        <span className="flex min-h-0 w-full flex-1 flex-col overflow-hidden px-1 text-ink">
-          <span className="grid min-h-0 flex-1 place-items-center overflow-hidden">
-            <Glyph latex={s.latex} fallback={s.name} className="text-[17px]" />
-          </span>
-          <span className="block h-3 truncate text-center text-[10px] leading-3 text-mute">{nameOf(s)}</span>
-        </span>
-        <span className={`flex h-[22px] w-full items-center gap-1 border-t border-hairline-soft px-1.5 font-mono text-[11px] ${copied ? "text-ink" : "text-mute"}`}>
-          {copied && <CheckIcon className="h-3 w-3 shrink-0" />}
-          <code className="min-w-0 flex-1 truncate">{code}</code>
-        </span>
+        {/* Center: Rendered symbol - never cut or obscured */}
+        <div className="flex min-h-0 w-full flex-1 items-center justify-center px-1 text-ink">
+          <Glyph latex={s.latex} fallback={s.name} className="text-[19px] transition-transform duration-300 group-hover:scale-105" />
+        </div>
+
+        {/* Bottom Bar: Flip animation from LaTeX code to Symbol Name on hover */}
+        <div
+          className="relative h-[28px] w-full border-t border-hairline bg-canvas/40 overflow-hidden"
+          style={{ perspective: "400px" }}
+        >
+          {/* Default view: LaTeX code (flips up and away on hover) */}
+          <div className="absolute inset-0 flex items-center justify-center px-1.5 font-mono text-[11px] text-mute transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full group-hover:opacity-0 group-hover:-rotate-x-90">
+            {copied && <CheckIcon className="mr-1 h-3 w-3 shrink-0 text-ink" />}
+            <code className="min-w-0 truncate">{code}</code>
+          </div>
+
+          {/* Hover view: Symbol name (flips in from down to up on hover) */}
+          <div className="absolute inset-0 flex items-center justify-center px-1 text-center transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] translate-y-full opacity-0 rotate-x-90 group-hover:translate-y-0 group-hover:opacity-100 group-hover:rotate-x-0">
+            <span className={`block w-full font-sans font-medium text-ink break-words hyphens-auto ${nameSize}`}>
+              {name}
+            </span>
+          </div>
+        </div>
       </button>
     </li>
   );

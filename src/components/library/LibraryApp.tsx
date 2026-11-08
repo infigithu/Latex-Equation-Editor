@@ -116,14 +116,13 @@ export default function LibraryApp() {
           {/* New Equation Button with icon and hover expansion */}
           <a
             href="/"
-            className="group relative flex h-9 items-center rounded-full border border-hairline bg-elevated px-2.5 text-[13px] font-medium text-ink shadow-xs transition-all duration-300 ease-out hover:border-ink/40 hover:bg-hairline-soft focus-visible:ring-2 focus-visible:ring-ink"
-            data-tooltip={t("lib.new")}
+            className="group relative flex h-9 items-center rounded-full border border-hairline bg-elevated px-2.5 text-[13px] font-medium text-ink shadow-xs transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ink/40 hover:bg-hairline-soft focus-visible:ring-2 focus-visible:ring-ink"
             aria-label={t("lib.new")}
           >
             <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 3.25v9.5M3.25 8h9.5" />
             </svg>
-            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 ease-out group-hover:max-w-[140px] group-hover:pl-2 group-hover:opacity-100 group-focus-visible:max-w-[140px] group-focus-visible:pl-2 group-focus-visible:opacity-100">
+            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:max-w-[140px] group-hover:pl-2 group-hover:opacity-100 group-focus-visible:max-w-[140px] group-focus-visible:pl-2 group-focus-visible:opacity-100">
               {t("lib.new")}
             </span>
           </a>
@@ -131,15 +130,15 @@ export default function LibraryApp() {
           {/* Export Button with icon and hover expansion */}
           <button
             type="button"
-            className="group relative flex h-9 cursor-pointer items-center rounded-full border border-hairline bg-elevated px-2.5 text-[13px] font-medium text-ink shadow-xs transition-all duration-300 ease-out hover:border-ink/40 hover:bg-hairline-soft focus-visible:ring-2 focus-visible:ring-ink"
+            className="group relative flex h-9 cursor-pointer items-center rounded-full border border-hairline bg-elevated px-2.5 text-[13px] font-medium text-ink shadow-xs transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ink/40 hover:bg-hairline-soft focus-visible:ring-2 focus-visible:ring-ink"
             onClick={handleExport}
-            data-tooltip={t("lib.export")}
             aria-label={t("lib.export")}
           >
-            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M2.5 13.5h11" />
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2.75 10.5v2.25a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1V10.5" />
+              <path d="M8 9.5V2.25M5.25 5L8 2.25 10.75 5" />
             </svg>
-            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 ease-out group-hover:max-w-[140px] group-hover:pl-2 group-hover:opacity-100 group-focus-visible:max-w-[140px] group-focus-visible:pl-2 group-focus-visible:opacity-100">
+            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:max-w-[140px] group-hover:pl-2 group-hover:opacity-100 group-focus-visible:max-w-[140px] group-focus-visible:pl-2 group-focus-visible:opacity-100">
               {t("lib.export")}
             </span>
           </button>
@@ -147,15 +146,15 @@ export default function LibraryApp() {
           {/* Import Button with icon and hover expansion */}
           <button
             type="button"
-            className="group relative flex h-9 cursor-pointer items-center rounded-full border border-hairline bg-elevated px-2.5 text-[13px] font-medium text-ink shadow-xs transition-all duration-300 ease-out hover:border-ink/40 hover:bg-hairline-soft focus-visible:ring-2 focus-visible:ring-ink"
+            className="group relative flex h-9 cursor-pointer items-center rounded-full border border-hairline bg-elevated px-2.5 text-[13px] font-medium text-ink shadow-xs transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ink/40 hover:bg-hairline-soft focus-visible:ring-2 focus-visible:ring-ink"
             onClick={handleImport}
-            data-tooltip={t("lib.import")}
             aria-label={t("lib.import")}
           >
-            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M8 10.5V2.5m0 0l-3 3m3-3l3 3M2.5 13.5h11" />
+            <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2.75 10.5v2.25a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1V10.5" />
+              <path d="M8 2.25v7.25M5.25 7l2.75 2.75L10.75 7" />
             </svg>
-            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-300 ease-out group-hover:max-w-[140px] group-hover:pl-2 group-hover:opacity-100 group-focus-visible:max-w-[140px] group-focus-visible:pl-2 group-focus-visible:opacity-100">
+            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:max-w-[140px] group-hover:pl-2 group-hover:opacity-100 group-focus-visible:max-w-[140px] group-focus-visible:pl-2 group-focus-visible:opacity-100">
               {t("lib.import")}
             </span>
           </button>

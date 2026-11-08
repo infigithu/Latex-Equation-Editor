@@ -980,7 +980,7 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
     <div className="relative flex flex-col">
       {/* At least --h-vis tall; grows with extra lines (up to a cap, then scrolls) so the
           line being typed and the caret are never hidden below the edge. */}
-      <section className="card relative z-10 flex min-h-[200px] shrink-0 flex-col overflow-hidden transition-colors focus-within:border-ink/30 lg:min-h-(--h-vis)">
+      <section className="card relative z-10 flex min-h-[180px] shrink-0 flex-col overflow-hidden transition-colors focus-within:border-ink/30 lg:min-h-(--h-vis)">
         <div className="flex items-center justify-between gap-2 border-b border-hairline py-1 pl-4 pr-1.5">
           <h2 className="eyebrow">{t("pane.visual")}</h2>
           <div className="flex items-center gap-0.5">

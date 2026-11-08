@@ -12,8 +12,9 @@ import CopyMenu from "./CopyMenu";
 import Splitter from "./Splitter";
 
 const LAYOUT_KEY = "lee:layout";
-const DEFAULT_SIZE = { code: 400, palette: 340, visual: 220 };
+const DEFAULT_SIZE = { code: 400, palette: 340, visual: 220, output: 0 };
 const MIN_VISUAL = 180;
+const MIN_OUTPUT = 160;
 const setLatex = (v: string) => $latex.set(v);
 
 function CopyCodeButton({ latex, onCopied }: { latex: string; onCopied: () => void }) {
@@ -62,6 +63,106 @@ function IconButton({ label, onClick, children, className = "grid" }: { label: s
   );
 }
 
+function ZoomBar({ zoom, onChange, onReset }: { zoom: number; onChange: (z: number) => void; onReset: () => void }) {
+  const min = 0.5;
+  const max = 2.5;
+  const trackRef = useRef<HTMLDivElement>(null);
+  const isDragging = useRef(false);
+
+  const clampZoom = (z: number) => Math.max(min, Math.min(max, Math.round(z * 100) / 100));
+
+  const updateFromPointer = useCallback(
+    (clientX: number) => {
+      const track = trackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const pad = 2;
+      const thumbW = 16;
+      const usableW = Math.max(1, rect.width - pad * 2 - thumbW);
+      const offsetX = Math.max(0, Math.min(usableW, clientX - rect.left - pad - thumbW / 2));
+      const r = offsetX / usableW;
+      const nextZoom = clampZoom(min + r * (max - min));
+      onChange(nextZoom);
+    },
+    [onChange]
+  );
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    isDragging.current = true;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    updateFromPointer(e.clientX);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging.current) return;
+    updateFromPointer(e.clientX);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    isDragging.current = false;
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      onChange(clampZoom(zoom - 0.05));
+    } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      onChange(clampZoom(zoom + 0.05));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      onChange(min);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      onChange(max);
+    }
+  };
+
+  const ratio = Math.max(0, Math.min(1, (zoom - min) / (max - min)));
+
+  return (
+    <div
+      ref={trackRef}
+      role="slider"
+      tabIndex={0}
+      aria-label="Output zoom"
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={Math.round(zoom * 100)}
+      aria-valuetext={`${Math.round(zoom * 100)}%`}
+      data-tooltip="Zoom (Double-click to reset)"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onKeyDown={handleKeyDown}
+      onDoubleClick={onReset}
+      className="relative flex h-[20px] w-28 cursor-pointer touch-none select-none items-center overflow-hidden rounded-full border border-hairline bg-hairline-soft p-[2px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-link dark:border-[#2e3135] dark:bg-[#18191c] sm:w-32"
+    >
+      {/* Filled progress track */}
+      <div
+        className="pointer-events-none absolute bottom-[2px] left-[2px] top-[2px] rounded-l-full bg-[#8e8e93] dark:bg-[#6e757c]"
+        style={{
+          width: `calc(${ratio} * (100% - 20px) + 8px)`,
+        }}
+      />
+      {/* Thumb spanning the full interior height */}
+      <div
+        className="pointer-events-none absolute bottom-[2px] top-[2px] w-[16px] rounded-[4px] border border-black/10 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.18)] dark:border-white/10 dark:bg-[#ededef] dark:shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
+        style={{
+          left: `calc(2px + ${ratio} * (100% - 20px))`,
+        }}
+      />
+    </div>
+  );
+}
+
 export default function EditorApp() {
   const { t } = useT();
   const latex = useStore($latex);
@@ -95,7 +196,14 @@ export default function EditorApp() {
       const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null");
       // The visual editor can't be shorter than one line of math plus its bars (MIN_VISUAL);
       // older saved layouts may hold a smaller value.
-      if (saved && typeof saved === "object") setSize((s) => ({ ...s, ...saved, visual: Math.max(MIN_VISUAL, saved.visual ?? s.visual) }));
+      if (saved && typeof saved === "object") {
+        setSize((s) => ({
+          ...s,
+          ...saved,
+          visual: Math.max(MIN_VISUAL, saved.visual ?? s.visual),
+          output: saved.output ? Math.max(MIN_OUTPUT, saved.output) : 0,
+        }));
+      }
     } catch { /* ignore */ }
     const hashTitle = readHashTitle();
     const draftTitle = typeof localStorage !== "undefined" ? localStorage.getItem("lee:draft:title") : null;
@@ -194,6 +302,7 @@ export default function EditorApp() {
             <div className="card h-(--h-vis) animate-pulse bg-elevated/20" />
             <div className="hidden lg:block h-3" />
             <div className="card min-h-[180px] flex-1 animate-pulse bg-elevated/20" />
+            <div className="hidden lg:block h-3" />
           </div>
           <div className="hidden lg:block w-3" />
           <div className="card h-[520px] lg:h-auto lg:w-(--w-pal) lg:shrink-0 animate-pulse bg-elevated/20" />
@@ -299,46 +408,14 @@ export default function EditorApp() {
           <Splitter axis="row" dir={1} size={size.visual} min={MIN_VISUAL} max={Math.max(200, vh - 340)} onResize={(n) => resize("visual", n)} onReset={() => reset("visual")} label={t("split.visual")} />
           {/* Fixed size on desktop: whatever the viewport leaves below the visual editor's
               set height. Opening the drawer moves it down, it never resizes it. */}
-          <section className="card flex min-h-[180px] flex-1 flex-col overflow-hidden lg:h-[max(160px,calc(100dvh-137px-var(--h-vis)))] lg:min-h-0 lg:flex-none">
-            <div className="flex items-center justify-between border-b border-hairline py-1.5 pl-4 pr-2">
+          <section
+            className={`card flex min-h-[180px] flex-1 flex-col overflow-hidden lg:min-h-0 lg:flex-none ${size.output ? "" : "lg:h-[max(160px,calc(100dvh-137px-var(--h-vis)))]"}`}
+            style={size.output ? { height: `${size.output}px` } : undefined}
+          >
+            <div className="flex items-center justify-between border-b border-hairline py-1.5 pl-4 pr-3">
               <h2 className="eyebrow">{t("pane.output")}</h2>
-              {/* Zoom controls */}
-              <div className="flex items-center gap-0.5 rounded-sm border border-hairline bg-canvas/60 px-1 py-0.5">
-                <button
-                  type="button"
-                  className="grid h-6 w-6 place-items-center rounded-[3px] text-mute transition-colors hover:bg-hairline-soft hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-                  onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))}
-                  disabled={zoom <= 0.45}
-                  data-tooltip="Zoom out"
-                  aria-label="Zoom out"
-                >
-                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="3.5" y1="8" x2="12.5" y2="8" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="rounded-[3px] px-1.5 py-0.5 font-mono text-[11px] font-medium text-mute transition-colors hover:bg-hairline-soft hover:text-ink"
-                  onClick={() => setZoom(1)}
-                  data-tooltip="Reset zoom (100%)"
-                  aria-label="Reset zoom"
-                >
-                  {Math.round(zoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  className="grid h-6 w-6 place-items-center rounded-[3px] text-mute transition-colors hover:bg-hairline-soft hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-                  onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2))))}
-                  disabled={zoom >= 2.45}
-                  data-tooltip="Zoom in"
-                  aria-label="Zoom in"
-                >
-                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="8" y1="3.5" x2="8" y2="12.5" />
-                    <line x1="3.5" y1="8" x2="12.5" y2="8" />
-                  </svg>
-                </button>
-              </div>
+              {/* Zoom controls matching UI reference design */}
+              <ZoomBar zoom={zoom} onChange={setZoom} onReset={() => setZoom(1)} />
             </div>
             <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-4 text-[28px] text-ink" aria-live="polite">
               {result.html ? (
@@ -355,6 +432,16 @@ export default function EditorApp() {
               )}
             </div>
           </section>
+          <Splitter
+            axis="row"
+            dir={1}
+            size={size.output || Math.round(Math.max(MIN_OUTPUT, vh - 137 - size.visual))}
+            min={MIN_OUTPUT}
+            max={Math.max(800, vh * 2)}
+            onResize={(n) => resize("output", n)}
+            onReset={() => reset("output")}
+            label={t("split.output")}
+          />
         </div>
 
         <Splitter axis="col" dir={-1} size={size.palette} min={260} max={Math.max(360, vw - 760)} onResize={(n) => resize("palette", n)} onReset={() => reset("palette")} label={t("split.palette")} />
