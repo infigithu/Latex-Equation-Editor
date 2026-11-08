@@ -3,7 +3,8 @@ import { SYMBOL_CATEGORIES } from "../../lib/symbol-categories";
 import { searchSymbols } from "../../lib/symbol-search";
 import { translate, type Key } from "../../lib/i18n";
 import type { Sym } from "../../lib/symbols";
-import { useT } from "../../lib/useT";
+import { LangContext, useT } from "../../lib/useT";
+import type { Lang } from "../../lib/locales";
 import Glyph from "../Glyph";
 
 type View = "grid" | "list";
@@ -141,7 +142,12 @@ function Section({ title, count, items, view, copied, onCopy, t }: {
   );
 }
 
-export default function SymbolsApp() {
+/** `lang` comes from the page so the server-rendered markup and the first client render agree. */
+export default function SymbolsApp({ lang }: { lang: Lang }) {
+  return <LangContext.Provider value={lang}><SymbolsInner /></LangContext.Provider>;
+}
+
+function SymbolsInner() {
   const { t, lang } = useT();
   const [q, setQ] = useState("");
   const query = useDeferredValue(q);

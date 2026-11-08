@@ -1,0 +1,24 @@
+---
+import katex from "katex";
+import "katex/dist/katex.min.css";
+import { inline } from "../lib/markup";
+import type { Lang } from "../lib/locales";
+import type { Block } from "../lib/pages/types";
+
+interface Props { blocks: Block[]; lang: Lang; variant?: "home" | "doc" }
+const { blocks, lang, variant = "doc" } = Astro.props;
+const home = variant === "home";
+const math = (l: string) => katex.renderToString(l, { displayMode: true, throwOnError: false, strict: "ignore", output: "html" });
+---
+
+{blocks.map((b) => {
+  if ("h2" in b) return home ? <h2 class="subheading mt-12" id={b.id} set:html={inline(b.h2, lang)} /> : <h2 id={b.id} set:html={inline(b.h2, lang)} />;
+  if ("p" in b) return <p class={home ? "mt-3 leading-6" : undefined} set:html={inline(b.p, lang)} />;
+  if ("ul" in b) return (
+    <ul class={home ? "mt-3 list-disc space-y-2 pl-5 leading-6" : undefined}>
+      {b.ul.map((li) => <li set:html={inline(li, lang)} />)}
+    </ul>
+  );
+  if ("math" in b) return <div dir="ltr" class="card my-6 overflow-x-auto p-4 text-[20px] text-ink" set:html={math(b.math)} />;
+  return <pre dir="ltr" class="card my-4 overflow-x-auto p-4 font-mono text-[13px] leading-5 text-ink"><code>{b.pre}</code></pre>;
+})}

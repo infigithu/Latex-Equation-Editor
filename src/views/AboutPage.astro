@@ -1,0 +1,11 @@
+---
+import DocPage from "../components/DocPage.astro";
+import { getPages } from "../lib/pages";
+import type { Lang } from "../lib/locales";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const p = getPages(lang);
+---
+
+<DocPage lang={lang} path="/about" meta={p.meta.about} eyebrow={p.doc.eyebrowAbout} heading={p.about.heading} blocks={p.about.blocks} />

@@ -1,0 +1,43 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Footer from "../components/Footer.astro";
+import EditorApp from "../components/editor/EditorApp.tsx";
+import HomeSeoContent from "../components/HomeSeoContent.astro";
+import InfoLinks from "../components/InfoLinks.astro";
+import { getPages } from "../lib/pages";
+import { plain } from "../lib/markup";
+import { localePath, langMeta, type Lang } from "../lib/locales";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { meta, home } = getPages(lang);
+const origin = (Astro.site ?? Astro.url).origin;
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "Latex Equation Editor",
+    url: new URL(localePath(lang, "/"), origin).href,
+    inLanguage: langMeta(lang).html,
+    description: home.schemaDescription,
+    applicationCategory: "EducationalApplication",
+    operatingSystem: "Any (web browser)",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    inLanguage: langMeta(lang).html,
+    mainEntity: home.faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: plain(f.a) } })),
+  },
+];
+---
+
+<Layout lang={lang} path="/" title={meta.home.title} description={meta.home.description} keywords={meta.home.keywords} jsonLd={jsonLd} bare>
+  <div class="min-h-[calc(100dvh-57px)] w-full">
+    <EditorApp client:only="react" />
+  </div>
+  <InfoLinks lang={lang} />
+  <HomeSeoContent lang={lang} />
+  <Footer lang={lang} />
+</Layout>

@@ -1,0 +1,36 @@
+---
+import katex from "katex";
+import "katex/dist/katex.min.css";
+import Layout from "../layouts/Layout.astro";
+import { EXAMPLES } from "../lib/symbols";
+import { encodeEq } from "../lib/share";
+import { st, tc } from "../lib/i18n-server";
+import { getPages } from "../lib/pages";
+import { localePath, type Lang } from "../lib/locales";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { examples: meta } = getPages(lang).meta;
+const r = (l: string) => katex.renderToString(l, { displayMode: true, throwOnError: false, strict: "ignore", output: "html" });
+---
+
+<Layout lang={lang} path="/examples" title={meta.title} description={meta.description} keywords={meta.keywords}>
+  <div class="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
+    <p class="eyebrow">{st(lang, "ex.eyebrow")}</p>
+    <h1 class="heading mt-2">{st(lang, "ex.heading")}</h1>
+    <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {EXAMPLES.map((e) => (
+        <li class="card flex flex-col overflow-hidden">
+          <div dir="ltr" class="grid min-h-[120px] place-items-center overflow-x-auto p-4 text-[20px] text-ink" set:html={r(e.latex)} />
+          <div class="flex items-center justify-between gap-2 border-t border-hairline p-3">
+            <div class="min-w-0">
+              <p class="font-medium text-ink">{tc(lang, e.title)}</p>
+              <p class="eyebrow">{tc(lang, e.tag)}</p>
+            </div>
+            <a class="btn shrink-0" href={`${localePath(lang, "/")}#eq=${encodeEq(e.latex)}`}>{st(lang, "ex.open")}</a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Layout>

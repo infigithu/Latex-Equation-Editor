@@ -1,0 +1,15 @@
+---
+import Layout from "../layouts/Layout.astro";
+import LibraryApp from "../components/library/LibraryApp.tsx";
+import { getPages } from "../lib/pages";
+import type { Lang } from "../lib/locales";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { library: meta } = getPages(lang).meta;
+---
+
+<!-- Personal, client-only page: kept out of search results and without hreflang. -->
+<Layout lang={lang} path="/library" title={meta.title} description={meta.description} alternates={false} noindex>
+  <LibraryApp client:only="react" />
+</Layout>

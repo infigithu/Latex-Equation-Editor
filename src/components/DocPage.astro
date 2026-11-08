@@ -1,15 +1,24 @@
 ---
 import Layout from "../layouts/Layout.astro";
-interface Props { title: string; heading: string; eyebrow: string; description: string; updated?: string; }
-const { title, heading, eyebrow, description, updated } = Astro.props;
+import Blocks from "./Blocks.astro";
+import { LAST_UPDATED_ISO } from "../lib/site";
+import { langMeta, type Lang } from "../lib/locales";
+import { getPages } from "../lib/pages";
+import type { Block, Meta } from "../lib/pages/types";
+
+interface Props { lang: Lang; path: string; meta: Meta; eyebrow: string; heading: string; blocks: Block[]; showUpdated?: boolean }
+const { lang, path, meta, eyebrow, heading, blocks, showUpdated = false } = Astro.props;
+const updated = new Intl.DateTimeFormat(langMeta(lang).html, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(LAST_UPDATED_ISO));
+const label = getPages(lang).doc.updated;
 ---
 
-<Layout title={title} titleKey="title.about" description={description}>
+<Layout lang={lang} path={path} title={meta.title} description={meta.description} keywords={meta.keywords}>
   <article class="mx-auto max-w-[760px] px-4 py-16 sm:px-6">
     <p class="eyebrow">{eyebrow}</p>
     <h1 class="heading mt-2">{heading}</h1>
-    {updated && <p class="mt-2 text-sm">Last updated: {updated}</p>}
+    {showUpdated && <p class="mt-2 text-sm">{label}: {updated}</p>}
     <div class="doc mt-6 space-y-4 leading-6">
+      <Blocks blocks={blocks} lang={lang} variant="doc" />
       <slot />
     </div>
   </article>
@@ -17,7 +26,7 @@ const { title, heading, eyebrow, description, updated } = Astro.props;
 
 <style is:global>
   .doc h2 { font-size: 1.25rem; font-weight: 600; margin-top: 2rem; color: var(--color-ink, inherit); }
-  .doc ul { list-style: disc; padding-left: 1.25rem; }
+  .doc ul { list-style: disc; padding-inline-start: 1.25rem; }
   .doc li + li { margin-top: 0.375rem; }
   .doc a:not(.btn) { text-decoration: underline; }
 </style>

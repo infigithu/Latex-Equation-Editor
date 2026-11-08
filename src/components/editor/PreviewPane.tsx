@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { MathfieldElement } from "mathlive";
 import { LANGS } from "../../lib/i18n";
 import { useT } from "../../lib/useT";
-import { tc } from "../../lib/i18n-content";
+import { tc } from "../../lib/i18n";
 import { renderSymbol } from "../../lib/render";
 import { KEYBOARD_LAYOUTS } from "../../lib/keyboard-layouts";
 import { buildLines, formatLines, isEmptyStructure, parseLines, topLevelIndexOf, type Align, type Gap } from "../../lib/lines";

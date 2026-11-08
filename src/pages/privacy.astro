@@ -1,29 +1,5 @@
 ---
-import DocPage from "../components/DocPage.astro";
-import { CONTACT_EMAIL, LAST_UPDATED } from "../lib/site";
+import Page from "../views/PrivacyPage.astro";
 ---
 
-<DocPage title="Privacy Policy — Latex Equation Editor" eyebrow="Legal" heading="Privacy Policy" updated={LAST_UPDATED} description="How Latex Equation Editor handles your data: equations are processed and stored locally in your browser and are never uploaded.">
-  <p>Your privacy matters. Latex Equation Editor is designed so that your work stays on your device.</p>
-  <h2>Information we do not collect</h2>
-  <p>We do not require an account, and we do not upload, store or view the equations you write. Rendering, exporting and saving all run locally in your browser.</p>
-  <h2>Data stored on your device</h2>
-  <ul>
-    <li><strong>Equation library:</strong> saved equations are kept in your browser's IndexedDB. Clearing site data removes them.</li>
-    <li><strong>Preferences:</strong> theme and language are kept in localStorage.</li>
-    <li><strong>Offline cache:</strong> a service worker caches the app so it works without a connection.</li>
-  </ul>
-  <p>This data never leaves your device unless you choose to export or share it.</p>
-  <h2>Server logs and analytics</h2>
-  <p>Our hosting provider may keep standard server logs (such as IP address, browser type and requested page) for security and operation. We do not use these logs to identify you.</p>
-  <h2>Cookies</h2>
-  <p>We do not set tracking or advertising cookies.</p>
-  <h2>Third-party services</h2>
-  <p>Fonts and code are served with the site itself. If we add third-party services such as analytics or advertising in future, we will update this policy first.</p>
-  <h2>Children's privacy</h2>
-  <p>The site does not knowingly collect personal information from anyone, including children.</p>
-  <h2>Changes to this policy</h2>
-  <p>We may update this policy and will change the date above when we do.</p>
-  <h2>Contact</h2>
-  <p>Questions about privacy? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or use the <a href="/contact">Contact page</a>.</p>
-</DocPage>
+<Page lang="en" />

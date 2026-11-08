@@ -4,15 +4,22 @@ import "@fontsource-variable/geist-mono";
 import "../styles/global.css";
 import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
+import { DEFAULT_LANG, LANGS, langMeta, localePath, type Lang } from "../lib/locales";
 
 interface Props {
   title?: string;
   description?: string;
   bare?: boolean;
-  /** i18n key for the translated <title> (applied on the client once the language is known) */
+  /** Language this page is written in. */
+  lang?: Lang;
+  /** The page's path in English ("/symbols"); its URL in each language is derived from it. */
+  path: string;
+  /** Emit hreflang links to the same page in every language (false for pages that exist in one language only). */
+  alternates?: boolean;
+  /** Error pages are one file served at any URL, so they translate in the browser. */
+  swap?: boolean;
+  /** i18n key for the title of error pages (translated in the browser) */
   titleKey?: string;
-  /** Canonical path; defaults to the current pathname */
-  canonical?: string;
   noindex?: boolean;
   keywords?: string;
   ogImage?: string;
@@ -23,21 +30,25 @@ const {
   title = "Latex Equation Editor — write, preview and copy LaTeX",
   description = "Write LaTeX, preview it live, edit the code or the rendered math, copy it anywhere, and keep every equation in one library. Free and private.",
   bare = false,
-  titleKey = "title.home",
-  canonical,
+  titleKey,
+  lang = DEFAULT_LANG,
+  path,
+  alternates = true,
+  swap = false,
   noindex = false,
   keywords,
   ogImage = "/og-image.png",
   jsonLd = [],
 } = Astro.props;
 const origin = (Astro.site ?? Astro.url).origin;
-const path = canonical ?? Astro.url.pathname;
-const canonicalUrl = new URL(path, origin).href;
+const meta = langMeta(lang);
+const canonicalUrl = new URL(localePath(lang, path), origin).href;
 const imageUrl = new URL(ogImage, origin).href;
+const urlFor = (l: Lang) => new URL(localePath(l, path), origin).href;
 ---
 
 <!doctype html>
-<html lang="en" data-title-key={titleKey}>
+<html lang={meta.html} dir={meta.dir} data-lang={lang} data-title-key={titleKey} data-swap={swap ? "1" : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -51,6 +62,8 @@ const imageUrl = new URL(ogImage, origin).href;
     {keywords && <meta name="keywords" content={keywords} />}
     <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1"} />
     <link rel="canonical" href={canonicalUrl} />
+    {alternates && !noindex && LANGS.map((l) => <link rel="alternate" hreflang={l.hreflang} href={urlFor(l.id)} />)}
+    {alternates && !noindex && <link rel="alternate" hreflang="x-default" href={urlFor(DEFAULT_LANG)} />}
     <title>{title}</title>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Latex Equation Editor" />
@@ -60,8 +73,9 @@ const imageUrl = new URL(ogImage, origin).href;
     <meta property="og:image" content={imageUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Latex Equation Editor — free online LaTeX equation editor" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:image:alt" content={title} />
+    <meta property="og:locale" content={meta.og} />
+    {alternates && !noindex && LANGS.filter((l) => l.id !== lang).map((l) => <meta property="og:locale:alternate" content={l.og} />)}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -75,6 +89,15 @@ const imageUrl = new URL(ogImage, origin).href;
     </script>
     <meta name="theme-color" content="#fafafa" />
     <link rel="manifest" href="/site.webmanifest" />
+    <script is:inline define:vars={{ pages: ["/", "/symbols", "/examples", "/about", "/contact", "/privacy", "/terms", "/library"] }}>
+      // Returning visitors who chose a language are taken to it. Crawlers have no saved choice, so they are never redirected.
+      try {
+        var saved = localStorage.getItem("lee:lang"), h = document.documentElement;
+        var p = location.pathname.replace(/index\.html$/, "").replace(/(.)\/+$/, "$1");
+        if (!h.dataset.swap && saved && saved !== "en" && /^[a-z]{2}$/.test(saved) && h.dataset.lang === "en" && pages.indexOf(p) > -1)
+          location.replace("/" + saved + (p === "/" ? "/" : p) + location.search + location.hash);
+      } catch (e) {}
+    </script>
     <script is:inline>
       try {
         var t = localStorage.getItem("lee:theme");
@@ -84,9 +107,9 @@ const imageUrl = new URL(ogImage, origin).href;
     </script>
   </head>
   <body class="flex min-h-screen flex-col">
-    <Nav />
+    <Nav lang={lang} swap={swap} />
     <main class="flex-1"><slot /></main>
-    {!bare && <Footer />}
+    {!bare && <Footer lang={lang} swap={swap} />}
   <script is:inline>
       if ("serviceWorker" in navigator && location.protocol !== "file:" && !location.hostname.match(/^(localhost|127\.)/))
         addEventListener("load", function () { navigator.serviceWorker.register("/sw.js"); });

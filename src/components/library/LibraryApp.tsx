@@ -5,10 +5,12 @@ import { download } from "../../lib/exporters";
 import { parseMacros } from "../../lib/store";
 import { shareUrl } from "../../lib/share";
 import { useT } from "../../lib/useT";
+import { localePath } from "../../lib/locales";
 import { confirmDialog, promptDialog } from "../../lib/dialog";
 
 export default function LibraryApp() {
-  const { t } = useT();
+  const { t, lang } = useT();
+  const home = localePath(lang, "/");
   const [items, setItems] = useState<SavedEquation[] | null>(null);
   const [q, setQ] = useState("");
   const [onlyFav, setOnlyFav] = useState(false);
@@ -115,7 +117,7 @@ export default function LibraryApp() {
         <div className="flex flex-wrap items-center gap-2">
           {/* New Equation Button with icon and hover expansion */}
           <a
-            href="/"
+            href={home}
             className="group relative flex h-9 items-center rounded-full border border-hairline bg-elevated px-2.5 text-[13px] font-medium text-ink shadow-xs transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ink/40 hover:bg-hairline-soft focus-visible:ring-2 focus-visible:ring-ink"
             aria-label={t("lib.new")}
           >
@@ -177,13 +179,13 @@ export default function LibraryApp() {
         <div className="card grid place-items-center gap-3 px-6 py-16 text-center">
           <p className="subheading">{items.length ? t("lib.noMatches") : t("lib.empty")}</p>
           <p>{items.length ? t("lib.tryAnother") : t("lib.emptyHint")}</p>
-          {!items.length && <a className="btn-pill" href="/">{t("lib.openEditor")}</a>}
+          {!items.length && <a className="btn-pill" href={home}>{t("lib.openEditor")}</a>}
         </div>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((e) => (
             <li key={e.id} className="card flex flex-col overflow-visible">
-              <a href={`/?load=${e.id}`} className="grid min-h-[130px] place-items-center overflow-auto p-4 text-[22px] text-ink" aria-label={t("lib.open", { title: e.title || t("lib.untitled") })}
+              <a href={`${home}?load=${e.id}`} className="grid min-h-[130px] place-items-center overflow-auto p-4 text-[22px] text-ink" aria-label={t("lib.open", { title: e.title || t("lib.untitled") })}
                 dangerouslySetInnerHTML={{ __html: renderLatex(e.latex, macros, true).html || `<span class="text-error">${t("lib.invalid")}</span>` }} />
               <div className="border-t border-hairline p-3">
                 <div className="flex items-center justify-between gap-2">
@@ -250,7 +252,7 @@ export default function LibraryApp() {
                         role="menu"
                       >
                         <a
-                          href={`/?load=${e.id}`}
+                          href={`${home}?load=${e.id}`}
                           className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-hairline-soft"
                           role="menuitem"
                           onClick={() => setOpenMenu(null)}

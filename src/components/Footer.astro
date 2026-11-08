@@ -1,27 +1,52 @@
+---
+import { st } from "../lib/i18n-server";
+import { getPages } from "../lib/pages";
+import { LANGS, localePath, stripLocale, type Lang } from "../lib/locales";
+
+interface Props { lang: Lang; swap?: boolean }
+const { lang, swap = false } = Astro.props;
+const c = getPages(lang).company;
+const sw = (key: string) => (swap ? key : undefined);
+const p = (path: string) => localePath(lang, path);
+const here = stripLocale(Astro.url.pathname);
+const switchable = !swap;
+---
+
 <footer class="border-t border-hairline">
   <div class="mx-auto grid max-w-[1200px] gap-8 px-4 py-16 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
     <div>
       <p class="font-semibold text-ink">Latex Equation Editor</p>
-      <p class="mt-2 max-w-xs" data-i18n="footer.tagline">Free, private LaTeX editing. Everything runs in your browser — your equations never leave your device.</p>
+      <p class="mt-2 max-w-xs" data-i18n={sw("footer.tagline")}>{st(lang, "footer.tagline")}</p>
     </div>
     <div class="flex flex-col gap-2">
-      <p class="eyebrow" data-i18n="footer.product">Product</p>
-      <a href="/" class="hover:text-ink" data-i18n="nav.editor">Editor</a>
-      <a href="/library" class="hover:text-ink" data-i18n="nav.library">Library</a>
-      <a href="/symbols" class="hover:text-ink" data-i18n="nav.symbols">Symbols</a>
-      <a href="/examples" class="hover:text-ink" data-i18n="nav.examples">Examples</a>
+      <p class="eyebrow" data-i18n={sw("footer.product")}>{st(lang, "footer.product")}</p>
+      <a href={p("/")} data-lp="/" class="hover:text-ink" data-i18n={sw("nav.editor")}>{st(lang, "nav.editor")}</a>
+      <a href={p("/library")} data-lp="/library" class="hover:text-ink" data-i18n={sw("nav.library")}>{st(lang, "nav.library")}</a>
+      <a href={p("/symbols")} data-lp="/symbols" class="hover:text-ink" data-i18n={sw("nav.symbols")}>{st(lang, "nav.symbols")}</a>
+      <a href={p("/examples")} data-lp="/examples" class="hover:text-ink" data-i18n={sw("nav.examples")}>{st(lang, "nav.examples")}</a>
     </div>
     <div class="flex flex-col gap-2">
-      <p class="eyebrow">Company</p>
-      <a href="/about" class="hover:text-ink">About Us</a>
-      <a href="/contact" class="hover:text-ink">Contact Us</a>
-      <a href="/privacy" class="hover:text-ink">Privacy Policy</a>
-      <a href="/terms" class="hover:text-ink">Terms &amp; Conditions</a>
+      <p class="eyebrow" data-i18n={sw("footer.company")}>{c.heading}</p>
+      <a href={p("/about")} data-lp="/about" class="hover:text-ink" data-i18n={sw("doc.about")}>{c.about}</a>
+      <a href={p("/contact")} data-lp="/contact" class="hover:text-ink" data-i18n={sw("doc.contact")}>{c.contact}</a>
+      <a href={p("/privacy")} data-lp="/privacy" class="hover:text-ink" data-i18n={sw("doc.privacy")}>{c.privacy}</a>
+      <a href={p("/terms")} data-lp="/terms" class="hover:text-ink" data-i18n={sw("doc.terms")}>{c.terms}</a>
     </div>
     <div class="flex flex-col gap-2">
-      <p class="eyebrow" data-i18n="footer.builtWith">Built with</p>
+      <p class="eyebrow" data-i18n={sw("footer.builtWith")}>{st(lang, "footer.builtWith")}</p>
       <span>KaTeX · MathLive · CodeMirror</span>
       <span>Astro · Tailwind CSS</span>
     </div>
   </div>
+  {switchable && (
+    <nav class="border-t border-hairline" aria-label={st(lang, "lang.label")}>
+      <ul class="mx-auto flex max-w-[1200px] flex-wrap justify-center gap-x-5 gap-y-2 px-4 py-5 text-[13px] sm:px-6">
+        {LANGS.map((l) => (
+          <li>
+            <a href={localePath(l.id, here)} hreflang={l.hreflang} lang={l.html} rel="alternate" aria-current={l.id === lang ? "true" : undefined} class="hover:text-ink aria-[current=true]:font-medium aria-[current=true]:text-ink">{l.native}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
 </footer>

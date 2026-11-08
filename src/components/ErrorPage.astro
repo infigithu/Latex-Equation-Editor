@@ -1,19 +1,23 @@
 ---
 import Layout from "../layouts/Layout.astro";
-interface Props { code: string; heading: string; message: string; title: string; retry?: boolean; }
-const { code, heading, message, title, retry = false } = Astro.props;
+import { st } from "../lib/i18n-server";
+
+interface Props { code: "404" | "500"; retry?: boolean }
+const { code, retry = false } = Astro.props;
+const k = (name: string) => `err.${name}${code}` as "err.title404";
 ---
 
-<Layout title={title} titleKey="title.about" description={message} noindex canonical="/">
+<!-- One static file served at any unknown URL, so its text is translated in the browser (swap). -->
+<Layout lang="en" path="/" swap alternates={false} noindex title={st("en", k("title"))} titleKey={k("title")} description={st("en", k("message"))}>
   <section class="mx-auto max-w-[640px] px-4 py-24 text-center sm:px-6">
-    <p class="eyebrow">Error {code}</p>
-    <h1 class="heading mt-2">{heading}</h1>
-    <p class="mt-4 leading-6">{message}</p>
+    <p class="eyebrow" data-i18n="err.label" data-code={code}>{st("en", "err.label", { code })}</p>
+    <h1 class="heading mt-2" data-i18n={k("heading")}>{st("en", k("heading"))}</h1>
+    <p class="mt-4 leading-6" data-i18n={k("message")}>{st("en", k("message"))}</p>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
-      <a href="/" class="btn primary">Go to home</a>
-      <a href="/editor" class="btn">Open the editor</a>
-      {retry && <button type="button" class="btn" onclick="location.reload()">Try again</button>}
+      <a href="/" data-lp="/" class="btn primary" data-i18n="err.home">{st("en", "err.home")}</a>
+      <a href="/" data-lp="/" class="btn" data-i18n="err.editor">{st("en", "err.editor")}</a>
+      {retry && <button type="button" class="btn" onclick="location.reload()" data-i18n="err.retry">{st("en", "err.retry")}</button>}
     </div>
-    <p class="mt-8 text-sm">Still stuck? <a href="/contact" class="underline">Contact us</a>.</p>
+    <p class="mt-8 text-sm"><span data-i18n="err.stuck">{st("en", "err.stuck")}</span> <a href="/contact" data-lp="/contact" class="underline" data-i18n="err.contact">{st("en", "err.contact")}</a>.</p>
   </section>
 </Layout>

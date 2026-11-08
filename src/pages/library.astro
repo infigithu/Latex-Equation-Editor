@@ -1,8 +1,5 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import LibraryApp from "../components/library/LibraryApp.tsx";
+import Page from "../views/LibraryPage.astro";
 ---
 
-<Layout title="Your equation library — Latex Equation Editor" titleKey="title.library" noindex>
-  <LibraryApp client:only="react" />
-</Layout>
+<Page lang="en" />

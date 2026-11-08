@@ -1,0 +1,46 @@
+---
+import DocPage from "../components/DocPage.astro";
+import { getPages } from "../lib/pages";
+import { CONTACT_EMAIL } from "../lib/site";
+import { localePath, type Lang } from "../lib/locales";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const p = getPages(lang);
+const { form } = p.contact;
+const links = [
+  { href: "/about", label: p.company.about },
+  { href: "/privacy", label: p.company.privacy },
+  { href: "/terms", label: p.company.terms },
+];
+---
+
+<DocPage lang={lang} path="/contact" meta={p.meta.contact} eyebrow={p.doc.eyebrowContact} heading={p.contact.heading} blocks={p.contact.blocks}>
+  <form id="contact-form" class="card space-y-3 p-4" data-email={CONTACT_EMAIL} data-subject={form.subject}>
+    <label class="block">{form.name}
+      <input name="name" required class="mt-1 w-full rounded-md border border-hairline bg-transparent px-3 py-2" />
+    </label>
+    <label class="block">{form.email}
+      <input name="email" type="email" required dir="ltr" class="mt-1 w-full rounded-md border border-hairline bg-transparent px-3 py-2" />
+    </label>
+    <label class="block">{form.message}
+      <textarea name="message" rows="6" required class="mt-1 w-full rounded-md border border-hairline bg-transparent px-3 py-2"></textarea>
+    </label>
+    <button type="submit" class="btn primary">{form.send}</button>
+    <p class="text-sm">{form.note}</p>
+  </form>
+  <h2>{p.contact.linksHeading}</h2>
+  <ul>
+    {links.map((l) => <li><a href={localePath(lang, l.href)}>{l.label}</a></li>)}
+  </ul>
+</DocPage>
+
+<script>
+  const f = document.getElementById("contact-form") as HTMLFormElement | null;
+  f?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const d = new FormData(f);
+    const body = `${d.get("message")}\n\n— ${d.get("name")} (${d.get("email")})`;
+    location.href = `mailto:${f.dataset.email}?subject=${encodeURIComponent(f.dataset.subject ?? "")}&body=${encodeURIComponent(body)}`;
+  });
+</script>

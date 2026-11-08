@@ -236,3 +236,9 @@ math-field::part(menu-toggle) { display: none; }
 :root[data-theme="dark"] math-field { color: var(--color-ink); --selection-background-color: var(--color-link-soft); }
 :root[data-theme="dark"] .cm-editor { color: var(--color-ink); }
 :root[data-theme="dark"] .cm-gutters { background: var(--color-elevated); color: var(--color-mute); border-right: 1px solid var(--color-hairline); }
+
+/* LaTeX source and math are always left-to-right, even inside right-to-left pages (Arabic). */
+code, pre, kbd, .font-mono, .cm-editor, .katex, math-field, textarea.latex-source {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

@@ -1,0 +1,9 @@
+---
+import Page from "../../views/SymbolsPage.astro";
+import { nonDefaultLangPaths, type Lang } from "../../lib/locales";
+
+export const getStaticPaths = nonDefaultLangPaths;
+const lang = Astro.params.lang as Lang;
+---
+
+<Page lang={lang} />

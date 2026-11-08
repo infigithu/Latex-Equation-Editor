@@ -1,0 +1,11 @@
+---
+import DocPage from "../components/DocPage.astro";
+import { getPages } from "../lib/pages";
+import type { Lang } from "../lib/locales";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const p = getPages(lang);
+---
+
+<DocPage lang={lang} path="/privacy" meta={p.meta.privacy} eyebrow={p.doc.eyebrowLegal} heading={p.privacy.heading} blocks={p.privacy.blocks} showUpdated />

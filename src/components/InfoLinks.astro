@@ -1,16 +1,22 @@
 ---
+import { getPages } from "../lib/pages";
+import { localePath, type Lang } from "../lib/locales";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = getPages(lang).company;
 const links = [
-  { href: "/about", title: "About Us" },
-  { href: "/contact", title: "Contact Us" },
-  { href: "/privacy", title: "Privacy Policy" },
-  { href: "/terms", title: "Terms & Conditions" },
+  { href: "/about", title: c.about },
+  { href: "/contact", title: c.contact },
+  { href: "/privacy", title: c.privacy },
+  { href: "/terms", title: c.terms },
 ];
 ---
 
-<nav class="border-t border-hairline" aria-label="About this site">
+<nav class="border-t border-hairline" aria-label={c.aboutNav}>
   <div class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-center gap-x-8 gap-y-2 px-4 py-5 sm:px-6">
     {links.map((l) => (
-      <a href={l.href} class="group py-1">
+      <a href={localePath(lang, l.href)} class="group py-1">
         <span class="block font-medium text-ink group-hover:underline">{l.title}</span>
       </a>
     ))}

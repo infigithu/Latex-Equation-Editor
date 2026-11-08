@@ -1,18 +1,22 @@
 ---
 import LanguagePicker from "./LanguagePicker.tsx";
+import { st } from "../lib/i18n-server";
+import { localePath, normalizePath, stripLocale, type Lang } from "../lib/locales";
 
-const path = Astro.url.pathname;
+interface Props { lang: Lang; swap?: boolean }
+const { lang, swap = false } = Astro.props;
+const path = normalizePath(stripLocale(Astro.url.pathname));
 const links = [
-  { href: "/", label: "Editor", key: "nav.editor" },
-  { href: "/library", label: "Library", key: "nav.library" },
-  { href: "/symbols", label: "Symbols", key: "nav.symbols" },
-  { href: "/examples", label: "Examples", key: "nav.examples" },
-];
+  { href: "/", key: "nav.editor" },
+  { href: "/library", key: "nav.library" },
+  { href: "/symbols", key: "nav.symbols" },
+  { href: "/examples", key: "nav.examples" },
+] as const;
 ---
 
 <header class="sticky top-0 z-50 border-b border-hairline bg-canvas/90 backdrop-blur">
   <div class="mx-auto flex h-14 max-w-[1200px] items-center gap-2 px-4 sm:gap-4 sm:px-6">
-    <a href="/" class="flex shrink-0 items-center gap-2 font-semibold tracking-tight text-ink" aria-label="Latex Equation Editor">
+    <a href={localePath(lang, "/")} data-lp="/" class="flex shrink-0 items-center gap-2 font-semibold tracking-tight text-ink" aria-label="Latex Equation Editor">
       <span class="grid h-6 w-6 place-items-center rounded-sm bg-ink font-mono text-[13px] text-on-ink">∑</span>
       <span class="hidden md:inline">Latex Equation Editor</span>
     </a>
@@ -22,16 +26,17 @@ const links = [
       <div class="ml-auto flex w-max items-center gap-0.5 sm:gap-1">
         {links.map((l) => (
           <a
-            href={l.href}
-            aria-current={(l.href === "/" ? path === "/" || path.startsWith("/editor") : path.startsWith(l.href)) ? "page" : undefined}
-            data-i18n={l.key}
+            href={localePath(lang, l.href)}
+            data-lp={l.href}
+            aria-current={(l.href === "/" ? path === "/" : path.startsWith(l.href)) ? "page" : undefined}
+            data-i18n={swap ? l.key : undefined}
             class="whitespace-nowrap rounded-full px-2 py-2 text-[13px] text-body hover:bg-hairline-soft aria-[current=page]:text-ink sm:px-3 sm:text-[14px]"
-          >{l.label}</a>
+          >{st(lang, l.key)}</a>
         ))}
       </div>
     </nav>
     <div class="flex shrink-0 items-center gap-1.5">
-      <button id="theme-toggle" type="button" class="btn w-10 !px-0" aria-label="Toggle dark mode" data-i18n-label="nav.theme" data-tooltip="Toggle theme">◐</button>
+      <button id="theme-toggle" type="button" class="btn w-10 !px-0" aria-label={st(lang, "nav.theme")} data-i18n-label={swap ? "nav.theme" : undefined} data-tooltip={st(lang, "nav.theme")}>◐</button>
       <!-- top-right: flag-only language button (size reserved so nothing shifts while it loads) -->
       <div class="relative h-8 w-10">
         <LanguagePicker client:only="react" />
@@ -41,7 +46,7 @@ const links = [
 </header>
 
 <script>
-  // Applies the saved language to [data-i18n] labels across the page.
+  // Error pages translate in the browser; everything else is already in its language.
   import "../lib/i18n";
   document.getElementById("theme-toggle")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";

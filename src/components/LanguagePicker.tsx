@@ -45,7 +45,7 @@ export default function LanguagePicker() {
         <Flag code={current.flag} className="h-3.5 w-[21px]" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-[100] mt-2 w-56 rounded-md border border-hairline bg-elevated p-1 shadow-float">
+        <div className="absolute end-0 top-full z-[100] mt-2 max-h-[min(70vh,520px)] w-60 overflow-y-auto rounded-md border border-hairline bg-elevated p-1 shadow-float">
           <p className="eyebrow px-2 pb-1 pt-1.5">{t("lang.label")}</p>
           <ul role="listbox" aria-label={t("lang.label")} onKeyDown={onListKey}>
             {LANGS.map((l) => (
@@ -56,7 +56,7 @@ export default function LanguagePicker() {
                   aria-selected={l.id === lang}
                   lang={l.html}
                   onClick={() => { setLang(l.id); setOpen(false); button.current?.focus(); }}
-                  className="flex w-full items-center gap-3 rounded-sm px-2 py-1.5 text-left hover:bg-hairline-soft focus-visible:bg-hairline-soft aria-selected:bg-hairline-soft"
+                  className="flex w-full items-center gap-3 rounded-sm px-2 py-1.5 text-start hover:bg-hairline-soft focus-visible:bg-hairline-soft aria-selected:bg-hairline-soft"
                 >
                   <Flag code={l.flag} className="h-4 w-6" />
                   <span className="flex-1">
