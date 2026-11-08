@@ -59,6 +59,14 @@
 :root[data-theme="dark"] .mesh { opacity: .45; }
 :root[data-theme="dark"] .katex-display, :root[data-theme="dark"] .katex { color: var(--color-ink); }
 
+.cm-latex-error {
+  color: var(--color-error-deep, #c50000) !important;
+  background-color: var(--color-err-bg, rgba(238, 0, 0, 0.08)) !important;
+  text-decoration: underline wavy var(--color-error, #ee0000) !important;
+  text-underline-offset: 3px;
+  border-radius: 2px;
+}
+
 @layer base {
   html {
     background: var(--color-canvas);

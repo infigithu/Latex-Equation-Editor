@@ -39,13 +39,13 @@ export default function LanguagePicker() {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${t("lang.label")}: ${current.native}`}
-        title={`${t("lang.label")}: ${current.native}`}
+        data-tooltip={`${t("lang.label")}: ${current.native}`}
         onClick={() => setOpen((o) => !o)}
       >
         <Flag code={current.flag} className="h-3.5 w-[21px]" />
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-56 rounded-md border border-hairline bg-elevated p-1 shadow-float">
+        <div className="absolute right-0 top-full z-[100] mt-2 w-56 rounded-md border border-hairline bg-elevated p-1 shadow-float">
           <p className="eyebrow px-2 pb-1 pt-1.5">{t("lang.label")}</p>
           <ul role="listbox" aria-label={t("lang.label")} onKeyDown={onListKey}>
             {LANGS.map((l) => (

@@ -3,7 +3,7 @@ import { useStore } from "@nanostores/react";
 import { $currentId, $latex, $macros, initStore, parseMacros } from "../../lib/store";
 import { getEquation, saveEquation } from "../../lib/db";
 import { renderLatex } from "../../lib/render";
-import { shareUrl } from "../../lib/share";
+import { readHashTitle, shareUrl } from "../../lib/share";
 import { useT } from "../../lib/useT";
 import CodePane, { type CodePaneHandle } from "./CodePane";
 import PreviewPane, { type PreviewPaneHandle } from "./PreviewPane";
@@ -21,12 +21,13 @@ function CopyCodeButton({ latex, onCopied }: { latex: string; onCopied: () => vo
   const [done, setDone] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const tip = done ? t("pane.copied") : t("pane.copyCode");
   return (
     <button
       type="button"
       className="grid h-7 w-7 place-items-center rounded-sm text-mute transition-colors hover:bg-hairline-soft hover:text-ink disabled:pointer-events-none disabled:opacity-40"
-      aria-label={done ? t("pane.copied") : t("pane.copyCode")}
-      title={done ? t("pane.copied") : t("pane.copyCode")}
+      aria-label={tip}
+      data-tooltip={tip}
       disabled={!latex.trim()}
       onClick={async () => {
         try {
@@ -53,7 +54,7 @@ function IconButton({ label, onClick, children, className = "grid" }: { label: s
       type="button"
       className={`${className} h-6 w-6 place-items-center rounded-[4px] text-mute transition-colors hover:bg-hairline-soft hover:text-ink`}
       aria-label={label}
-      title={label}
+      data-tooltip={label}
       onClick={onClick}
     >
       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -70,9 +71,23 @@ export default function EditorApp() {
   const [title, setTitle] = useState("");
   const [toast, setToast] = useState("");
   const [macrosOpen, setMacrosOpen] = useState(false);
+  const [zoom, setZoom] = useState(() => {
+    try {
+      const z = parseFloat(localStorage.getItem("lee:output-zoom") || "1");
+      return isNaN(z) ? 1 : Math.max(0.4, Math.min(2.5, z));
+    } catch {
+      return 1;
+    }
+  });
   const code = useRef<CodePaneHandle | null>(null);
   const toastTimer = useRef<number>(0);
   const [size, setSize] = useState(DEFAULT_SIZE);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("lee:output-zoom", String(zoom));
+    } catch { /* ignore */ }
+  }, [zoom]);
 
   useEffect(() => {
     initStore();
@@ -82,16 +97,27 @@ export default function EditorApp() {
       // older saved layouts may hold a smaller value.
       if (saved && typeof saved === "object") setSize((s) => ({ ...s, ...saved, visual: Math.max(MIN_VISUAL, saved.visual ?? s.visual) }));
     } catch { /* ignore */ }
+    const hashTitle = readHashTitle();
+    const draftTitle = typeof localStorage !== "undefined" ? localStorage.getItem("lee:draft:title") : null;
     const id = new URLSearchParams(location.search).get("load");
     (async () => {
       if (id) {
         const e = await getEquation(id);
         if (e) { $latex.set(e.latex); $currentId.set(e.id); setTitle(e.title); }
+      } else if (hashTitle !== null) {
+        setTitle(hashTitle);
+      } else if (draftTitle) {
+        setTitle(draftTitle);
       }
       setReady(true);
     })();
     return () => clearTimeout(toastTimer.current);
   }, []);
+
+  const handleTitleChange = (v: string) => {
+    setTitle(v);
+    try { localStorage.setItem("lee:draft:title", v); } catch { /* ignore */ }
+  };
 
   // Persist pane sizes once dragging settles, not on every pointermove.
   useEffect(() => {
@@ -122,6 +148,7 @@ export default function EditorApp() {
     $currentId.set(null);
     $latex.set("");
     setTitle("");
+    try { localStorage.removeItem("lee:draft:title"); } catch { /* ignore */ }
     history.replaceState(null, "", "/");
   }
 
@@ -150,7 +177,30 @@ export default function EditorApp() {
     }
   }, []);
 
-  if (!ready) return <div className="grid h-[60vh] place-items-center text-mute">{t("editor.loading")}</div>;
+  if (!ready) {
+    return (
+      <div
+        className="mx-auto flex w-full max-w-[1800px] min-h-[calc(100dvh-125px)] flex-col px-3 pb-3 sm:px-4"
+        style={{ "--w-code": `${size.code}px`, "--w-pal": `${size.palette}px`, "--h-vis": `${size.visual}px` } as React.CSSProperties}
+      >
+        <div className="sticky top-[57px] z-30 -mx-3 flex flex-wrap items-center gap-2 bg-canvas px-3 py-3 sm:-mx-4 sm:px-4">
+          <div className="h-8 flex-1 rounded-sm border border-hairline bg-elevated/40 sm:max-w-md animate-pulse" />
+          <div className="h-8 w-20 rounded-pill border border-hairline bg-elevated/40 animate-pulse" />
+        </div>
+        <div className="flex flex-1 flex-col gap-3 lg:min-h-[calc(100dvh-125px)] lg:flex-row lg:gap-0">
+          <div className="card min-h-[260px] flex-1 lg:w-(--w-code) lg:shrink-0 animate-pulse bg-elevated/20" />
+          <div className="hidden lg:block w-3" />
+          <div className="flex flex-1 flex-col gap-3 lg:gap-0">
+            <div className="card h-(--h-vis) animate-pulse bg-elevated/20" />
+            <div className="hidden lg:block h-3" />
+            <div className="card min-h-[180px] flex-1 animate-pulse bg-elevated/20" />
+          </div>
+          <div className="hidden lg:block w-3" />
+          <div className="card h-[520px] lg:h-auto lg:w-(--w-pal) lg:shrink-0 animate-pulse bg-elevated/20" />
+        </div>
+      </div>
+    );
+  }
 
   const vw = typeof window === "undefined" ? 1400 : window.innerWidth;
   const vh = typeof window === "undefined" ? 900 : window.innerHeight;
@@ -169,7 +219,7 @@ export default function EditorApp() {
             className="h-full min-w-0 flex-1 bg-transparent px-2 text-[14px] text-ink outline-none placeholder:text-faint"
             placeholder={t("editor.titlePh")}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => handleTitleChange(e.target.value)}
             aria-label={t("editor.titleAria")}
           />
           <span className="h-4 w-px shrink-0 bg-hairline" aria-hidden="true" />
@@ -177,7 +227,7 @@ export default function EditorApp() {
             <IconButton label={t("editor.new")} onClick={newEq}>
               <path d="M8 3.25v9.5M3.25 8h9.5" />
             </IconButton>
-            <IconButton label={t("editor.share")} onClick={async () => { try { await navigator.clipboard.writeText(shareUrl(latex)); notify(t("editor.shareCopied")); } catch { /* clipboard blocked */ } }}>
+            <IconButton label={t("editor.share")} onClick={async () => { try { await navigator.clipboard.writeText(shareUrl(latex, title)); notify(t("editor.shareCopied")); } catch { /* clipboard blocked */ } }}>
               <path d="M6.75 9.25a2.75 2.75 0 0 0 3.9.05l1.9-1.9a2.75 2.75 0 0 0-3.9-3.9l-.85.85" /><path d="M9.25 6.75a2.75 2.75 0 0 0-3.9-.05l-1.9 1.9a2.75 2.75 0 0 0 3.9 3.9l.85-.85" />
             </IconButton>
             <IconButton label={t("editor.resetLayoutTitle")} onClick={() => setSize(DEFAULT_SIZE)} className="hidden lg:grid">
@@ -207,7 +257,7 @@ export default function EditorApp() {
                   className={`flex h-7 items-center gap-1 rounded-sm px-2 text-[12px] font-medium transition-colors hover:bg-hairline-soft hover:text-ink ${macrosOpen ? "bg-hairline-soft text-ink" : "text-mute"}`}
                   aria-expanded={macrosOpen}
                   aria-controls="macros-panel"
-                  title={t("macros.title")}
+                  data-tooltip={t("macros.title")}
                   onClick={() => setMacrosOpen((o) => !o)}
                 >
                   <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 2.5 8 6 12.5M10 3.5l3.5 4.5-3.5 4.5" /></svg>
@@ -216,7 +266,15 @@ export default function EditorApp() {
                 <CopyCodeButton latex={latex} onCopied={() => notify(t("pane.copied"))} />
               </div>
             </div>
-            <div className="min-h-[160px] flex-1 overflow-hidden"><CodePane value={latex} onChange={setLatex} register={registerCode} onFocus={() => { lastFocused.current = "code"; }} /></div>
+            <div className="min-h-[160px] flex-1 overflow-hidden">
+              <CodePane
+                value={latex}
+                onChange={setLatex}
+                register={registerCode}
+                onFocus={() => { lastFocused.current = "code"; }}
+                error={result.error ? { message: result.error, position: result.position } : null}
+              />
+            </div>
             {result.error && (
               <p role="alert" className="max-h-28 shrink-0 overflow-auto border-t border-hairline bg-err-bg px-4 py-2 font-mono text-[12px] text-error-deep">{result.error}</p>
             )}
@@ -242,9 +300,59 @@ export default function EditorApp() {
           {/* Fixed size on desktop: whatever the viewport leaves below the visual editor's
               set height. Opening the drawer moves it down, it never resizes it. */}
           <section className="card flex min-h-[180px] flex-1 flex-col overflow-hidden lg:h-[max(160px,calc(100dvh-137px-var(--h-vis)))] lg:min-h-0 lg:flex-none">
-            <h2 className="eyebrow border-b border-hairline px-4 py-2">{t("pane.output")}</h2>
+            <div className="flex items-center justify-between border-b border-hairline py-1.5 pl-4 pr-2">
+              <h2 className="eyebrow">{t("pane.output")}</h2>
+              {/* Zoom controls */}
+              <div className="flex items-center gap-0.5 rounded-sm border border-hairline bg-canvas/60 px-1 py-0.5">
+                <button
+                  type="button"
+                  className="grid h-6 w-6 place-items-center rounded-[3px] text-mute transition-colors hover:bg-hairline-soft hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+                  onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.15).toFixed(2))))}
+                  disabled={zoom <= 0.45}
+                  data-tooltip="Zoom out"
+                  aria-label="Zoom out"
+                >
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="3.5" y1="8" x2="12.5" y2="8" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="rounded-[3px] px-1.5 py-0.5 font-mono text-[11px] font-medium text-mute transition-colors hover:bg-hairline-soft hover:text-ink"
+                  onClick={() => setZoom(1)}
+                  data-tooltip="Reset zoom (100%)"
+                  aria-label="Reset zoom"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  className="grid h-6 w-6 place-items-center rounded-[3px] text-mute transition-colors hover:bg-hairline-soft hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+                  onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.15).toFixed(2))))}
+                  disabled={zoom >= 2.45}
+                  data-tooltip="Zoom in"
+                  aria-label="Zoom in"
+                >
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="8" y1="3.5" x2="8" y2="12.5" />
+                    <line x1="3.5" y1="8" x2="12.5" y2="8" />
+                  </svg>
+                </button>
+              </div>
+            </div>
             <div className="grid min-h-0 flex-1 place-items-center overflow-auto p-4 text-[28px] text-ink" aria-live="polite">
-              {result.html ? <div dangerouslySetInnerHTML={{ __html: result.html }} /> : <span className="text-base text-faint">{result.error ? t("pane.fixError") : t("pane.startTyping")}</span>}
+              {result.html ? (
+                <div
+                  style={{
+                    transform: `scale(${zoom})`,
+                    transformOrigin: "center center",
+                    transition: "transform 0.15s ease-out",
+                  }}
+                  dangerouslySetInnerHTML={{ __html: result.html }}
+                />
+              ) : (
+                <span className="text-base text-faint">{result.error ? t("pane.fixError") : t("pane.startTyping")}</span>
+              )}
             </div>
           </section>
         </div>

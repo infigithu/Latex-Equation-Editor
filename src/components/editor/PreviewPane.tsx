@@ -501,6 +501,7 @@ function Segmented<V extends string>({ label, value, options, onChange }: { labe
           role="radio"
           aria-checked={value === o.value}
           aria-label={o.label}
+          data-tooltip={o.label}
           onClick={() => onChange(o.value)}
           onMouseEnter={(e) => showTooltip(e, o.label)}
           onFocus={(e) => showTooltip(e, o.label)}
@@ -714,6 +715,33 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
           setTimeout(() => { if (mf.value && isEmptyStructure(rawLatex(mf))) { mf.setValue("", { silenceNotifications: true }); emit(); } });
           return;
         }
+      }
+
+      // Cmd + Delete / Cmd + Backspace (Mac) or Ctrl + Backspace / Ctrl + Delete (Win/Linux) to delete equation or line
+      if ((e.metaKey || e.ctrlKey) && (e.key === "Backspace" || e.key === "Delete")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const parsed = parseLines(mf.getValue());
+        const isMulti = parsed.rows.length > 1;
+        if (!isMulti || isExplicitSelectAll.current || allSelected(mf)) {
+          mf.executeCommand("deleteAll");
+          if (mf.value) mf.setValue("", { silenceNotifications: true });
+          emit();
+          setInArray(false);
+          reveal();
+          return;
+        }
+        // Multi-line equation: delete current row/equation
+        busy = true;
+        try {
+          deleteRow(mf, activeRowRef.current);
+        } finally {
+          busy = false;
+        }
+        emit();
+        setInArray(cursorInArray(mf));
+        reveal();
+        return;
       }
 
       if (e.altKey || e.ctrlKey || e.metaKey || mf.mode === "latex") return; // latex mode: Enter confirms a typed \command

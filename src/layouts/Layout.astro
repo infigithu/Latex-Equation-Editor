@@ -91,5 +91,9 @@ const imageUrl = new URL(ogImage, origin).href;
       if ("serviceWorker" in navigator && location.protocol !== "file:" && !location.hostname.match(/^(localhost|127\.)/))
         addEventListener("load", function () { navigator.serviceWorker.register("/sw.js"); });
     </script>
+    <script>
+      import { initGlobalTooltips } from "../lib/tooltip";
+      initGlobalTooltips();
+    </script>
   </body>
 </html>

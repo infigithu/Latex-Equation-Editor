@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Compartment, EditorState } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers, drawSelection, placeholder } from "@codemirror/view";
+import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
+import { EditorView, keymap, lineNumbers, drawSelection, placeholder, Decoration, type DecorationSet } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { StreamLanguage, bracketMatching, syntaxHighlighting, HighlightStyle } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
@@ -29,8 +29,31 @@ const highlight = HighlightStyle.define([
   { tag: t.comment, color: "#8f8f8f" },
   { tag: [t.atom, t.number], color: "#0070f3" },
   { tag: t.bracket, color: "#4d4d4d" },
-  { tag: t.tagName, color: "#c50000" },
+  { tag: t.tagName, color: "#0284c7" },
 ]);
+
+const setErrorEffect = StateEffect.define<{ from: number; to: number } | null>();
+
+const errorField = StateField.define<DecorationSet>({
+  create() {
+    return Decoration.none;
+  },
+  update(decorations, tr) {
+    decorations = decorations.map(tr.changes);
+    for (const e of tr.effects) {
+      if (e.is(setErrorEffect)) {
+        if (!e.value) {
+          decorations = Decoration.none;
+        } else {
+          const mark = Decoration.mark({ class: "cm-latex-error" });
+          decorations = Decoration.set([mark.range(e.value.from, e.value.to)]);
+        }
+      }
+    }
+    return decorations;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
 
 export interface CodePaneHandle {
   insert: (text: string) => void;
@@ -41,13 +64,13 @@ interface Props {
   onChange: (v: string) => void;
   register?: (h: CodePaneHandle) => void;
   onFocus?: () => void;
-  errorAt?: number | null;
+  error?: { message: string; position: number | null } | null;
 }
 
 const localized = new Compartment();
 const localizedExt = (ph: string, aria: string) => [placeholder(ph), EditorView.contentAttributes.of({ "aria-label": aria })];
 
-export default function CodePane({ value, onChange, register, onFocus }: Props) {
+export default function CodePane({ value, onChange, register, onFocus, error }: Props) {
   const { t } = useT();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -70,6 +93,7 @@ export default function CodePane({ value, onChange, register, onFocus }: Props) 
           autocompletion({ override: [complete] }),
           StreamLanguage.define(stex),
           syntaxHighlighting(highlight),
+          errorField,
           EditorView.lineWrapping,
           localized.of(localizedExt(t("code.placeholder"), t("code.aria"))),
           keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap]),
@@ -113,6 +137,58 @@ export default function CodePane({ value, onChange, register, onFocus }: Props) 
       v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } });
     }
   }, [value]);
+
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    if (!error) {
+      v.dispatch({ effects: setErrorEffect.of(null) });
+      return;
+    }
+    const doc = v.state.doc.toString();
+    const len = doc.length;
+    if (len === 0) {
+      v.dispatch({ effects: setErrorEffect.of(null) });
+      return;
+    }
+
+    let from = 0;
+    let to = len;
+
+    if (error.position !== null && error.position !== undefined) {
+      const pos = Math.max(0, Math.min(len, error.position));
+      if (pos >= len) {
+        from = Math.max(0, len - 1);
+        to = len;
+      } else {
+        from = pos;
+        if (doc[pos] === "\\") {
+          const match = doc.slice(pos).match(/^\\[a-zA-Z]+/);
+          to = match ? pos + match[0].length : pos + 1;
+        } else {
+          const match = doc.slice(pos).match(/^[^\s\\{}^_]+/);
+          to = match ? pos + match[0].length : pos + 1;
+        }
+      }
+    } else {
+      const cmdMatch = error.message.match(/(\\[a-zA-Z]+)/);
+      if (cmdMatch) {
+        const idx = doc.indexOf(cmdMatch[1]);
+        if (idx !== -1) {
+          from = idx;
+          to = idx + cmdMatch[1].length;
+        }
+      }
+    }
+
+    from = Math.max(0, Math.min(len, from));
+    to = Math.max(from, Math.min(len, to));
+    if (from < to) {
+      v.dispatch({ effects: setErrorEffect.of({ from, to }) });
+    } else {
+      v.dispatch({ effects: setErrorEffect.of(null) });
+    }
+  }, [error]);
 
   return (
     <div

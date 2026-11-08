@@ -10,7 +10,7 @@ const links = [
 ];
 ---
 
-<header class="sticky top-0 z-30 border-b border-hairline bg-canvas/90 backdrop-blur">
+<header class="sticky top-0 z-50 border-b border-hairline bg-canvas/90 backdrop-blur">
   <div class="mx-auto flex h-14 max-w-[1200px] items-center gap-2 px-4 sm:gap-4 sm:px-6">
     <a href="/" class="flex shrink-0 items-center gap-2 font-semibold tracking-tight text-ink" aria-label="Latex Equation Editor">
       <span class="grid h-6 w-6 place-items-center rounded-sm bg-ink font-mono text-[13px] text-on-ink">∑</span>
@@ -31,9 +31,9 @@ const links = [
       </div>
     </nav>
     <div class="flex shrink-0 items-center gap-1.5">
-      <button id="theme-toggle" type="button" class="btn w-10 !px-0" aria-label="Toggle dark mode" data-i18n-label="nav.theme">◐</button>
+      <button id="theme-toggle" type="button" class="btn w-10 !px-0" aria-label="Toggle dark mode" data-i18n-label="nav.theme" data-tooltip="Toggle theme">◐</button>
       <!-- top-right: flag-only language button (size reserved so nothing shifts while it loads) -->
-      <div class="h-8 w-10">
+      <div class="relative h-8 w-10">
         <LanguagePicker client:only="react" />
       </div>
     </div>
