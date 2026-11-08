@@ -318,13 +318,14 @@ function revealCaret(mf: MathfieldElement) {
 
 /** Custom ON/OFF switch button for alignment */
 function AlignSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  const { t } = useT();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label="Alignment switch"
-      title={checked ? "Alignment: ON" : "Alignment: OFF"}
+      aria-label={t("align.switchAria")}
+      title={checked ? t("align.tipOn") : t("align.tipOff")}
       onClick={() => onChange(!checked)}
       className="relative flex h-8 w-[74px] shrink-0 cursor-pointer items-center justify-between rounded-[10px] border-2 border-[#373b42] bg-[#18191c] px-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
     >
@@ -1050,7 +1051,7 @@ export default function PreviewPane({ value, onChange, register, onFocus }: Prop
           >
             <div className="grid max-h-[60vh] gap-x-6 gap-y-5 overflow-auto px-4 pb-5 pt-4 sm:grid-cols-2 lg:max-h-[min(38vh,400px)] 2xl:grid-cols-3">
               {/* Alignment switch and options in the drawer */}
-              <section aria-label="Alignment" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hairline pb-4 sm:col-span-2 2xl:col-span-3">
+              <section aria-label={t("align.title")} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hairline pb-4 sm:col-span-2 2xl:col-span-3">
                 <AlignSwitch checked={alignOn} onChange={setAlignOn} />
                 {alignOn && (
                   <>

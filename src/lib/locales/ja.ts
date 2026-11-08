@@ -239,6 +239,13 @@ export const ui: Dict = {
   "err.retry": "もう一度試す",
   "err.stuck": "解決しませんか？",
   "err.contact": "お問い合わせ",
+  "align.switchAria": "整列スイッチ",
+  "align.tipOn": "整列：オン",
+  "align.tipOff": "整列：オフ",
+  "zoom.aria": "出力のズーム",
+  "zoom.tip": "ズーム（ダブルクリックでリセット）",
+  "lib.share": "数式のリンクを共有",
+  "lib.moreOptions": "その他のオプション",
 };
 
 /** Data-table strings (example titles, tools, colours) keyed by their English text. */

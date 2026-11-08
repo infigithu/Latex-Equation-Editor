@@ -239,6 +239,13 @@ export const ui: Dict = {
   "err.retry": "Opnieuw proberen",
   "err.stuck": "Kom je er nog steeds niet uit?",
   "err.contact": "Neem contact met ons op",
+  "align.switchAria": "Uitlijnschakelaar",
+  "align.tipOn": "Uitlijning: aan",
+  "align.tipOff": "Uitlijning: uit",
+  "zoom.aria": "Zoom van het resultaat",
+  "zoom.tip": "Zoom (dubbelklik om te herstellen)",
+  "lib.share": "Link naar vergelijking delen",
+  "lib.moreOptions": "Meer opties",
 };
 
 /** Data-table strings (example titles, tools, colours) keyed by their English text. */

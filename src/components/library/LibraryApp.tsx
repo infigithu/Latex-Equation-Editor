@@ -203,8 +203,8 @@ export default function LibraryApp() {
                       type="button"
                       className="btn flex items-center gap-1.5 !px-2.5"
                       onClick={() => share(e)}
-                      data-tooltip={t("editor.share") || "Share equation link"}
-                      aria-label="Share equation link"
+                      data-tooltip={t("lib.share")}
+                      aria-label={t("lib.share")}
                     >
                       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M6.75 9.25a2.75 2.75 0 0 0 3.9.05l1.9-1.9a2.75 2.75 0 0 0-3.9-3.9l-.85.85" />
@@ -235,8 +235,8 @@ export default function LibraryApp() {
                       type="button"
                       className="grid h-8 w-8 place-items-center rounded-sm text-mute transition-colors hover:bg-hairline-soft hover:text-ink focus-visible:ring-2 focus-visible:ring-ink"
                       onClick={() => setOpenMenu(openMenu === e.id ? null : e.id)}
-                      data-tooltip="More options"
-                      aria-label="More options"
+                      data-tooltip={t("lib.moreOptions")}
+                      aria-label={t("lib.moreOptions")}
                       aria-expanded={openMenu === e.id}
                     >
                       <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true">

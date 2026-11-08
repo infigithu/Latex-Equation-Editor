@@ -239,6 +239,13 @@ export const ui: Dict = {
   "err.retry": "Försök igen",
   "err.stuck": "Kommer du fortfarande inte vidare?",
   "err.contact": "Kontakta oss",
+  "align.switchAria": "Justeringsreglage",
+  "align.tipOn": "Justering: på",
+  "align.tipOff": "Justering: av",
+  "zoom.aria": "Zoom för resultatet",
+  "zoom.tip": "Zoom (dubbelklicka för att återställa)",
+  "lib.share": "Dela länk till ekvationen",
+  "lib.moreOptions": "Fler alternativ",
 };
 
 /** Data-table strings (example titles, tools, colours) keyed by their English text. */

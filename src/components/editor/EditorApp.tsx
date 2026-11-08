@@ -64,6 +64,7 @@ function IconButton({ label, onClick, children, className = "grid" }: { label: s
 }
 
 function ZoomBar({ zoom, onChange, onReset }: { zoom: number; onChange: (z: number) => void; onReset: () => void }) {
+  const { t } = useT();
   const min = 0.5;
   const max = 2.5;
   const trackRef = useRef<HTMLDivElement>(null);
@@ -131,12 +132,12 @@ function ZoomBar({ zoom, onChange, onReset }: { zoom: number; onChange: (z: numb
       ref={trackRef}
       role="slider"
       tabIndex={0}
-      aria-label="Output zoom"
+      aria-label={t("zoom.aria")}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={Math.round(zoom * 100)}
       aria-valuetext={`${Math.round(zoom * 100)}%`}
-      data-tooltip="Zoom (Double-click to reset)"
+      data-tooltip={t("zoom.tip")}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

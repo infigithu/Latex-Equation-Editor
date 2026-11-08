@@ -36,6 +36,31 @@ const LOADERS: Record<Exclude<Lang, "en">, () => Promise<LocaleModule>> = {
   ar: () => import("./locales/ar"),
 };
 
+// Symbol names (875 of them) are positional translations of NAME_ORDER, loaded only where they are shown.
+const NAME_LOADERS: Record<Exclude<Lang, "en">, () => Promise<{ names: string[] }>> = {
+  zh: () => import("./locales/names/zh"), ja: () => import("./locales/names/ja"), ko: () => import("./locales/names/ko"),
+  fr: () => import("./locales/names/fr"), de: () => import("./locales/names/de"), es: () => import("./locales/names/es"),
+  pt: () => import("./locales/names/pt"), it: () => import("./locales/names/it"), nl: () => import("./locales/names/nl"),
+  sv: () => import("./locales/names/sv"), no: () => import("./locales/names/no"), da: () => import("./locales/names/da"),
+  ar: () => import("./locales/names/ar"),
+};
+
+export function registerNames(lang: Lang, order: string[], names: string[]) {
+  if (lang === "en") return;
+  const table = (CONTENT[lang] ??= {});
+  order.forEach((en, i) => { if (names[i]) table[en] = names[i]; });
+}
+
+const namesLoaded = new Set<Lang>();
+/** Load the translated symbol names for a language (no-op for English). */
+export async function loadNames(lang: Lang) {
+  if (lang === "en" || namesLoaded.has(lang)) return;
+  namesLoaded.add(lang);
+  const [{ NAME_ORDER }, { names }] = await Promise.all([import("./locales/names/order"), NAME_LOADERS[lang]()]);
+  registerNames(lang, NAME_ORDER, names);
+  $dictVersion.set($dictVersion.get() + 1);
+}
+
 /** Bumped when a dictionary finishes loading so subscribers re-render. */
 export const $dictVersion = atom(0);
 

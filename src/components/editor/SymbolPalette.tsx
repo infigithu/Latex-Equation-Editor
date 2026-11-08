@@ -2,8 +2,10 @@ import { memo, useDeferredValue, useMemo, useState } from "react";
 import { SYMBOL_GROUPS } from "../../lib/symbols";
 import Glyph from "../Glyph";
 import { searchSymbols } from "../../lib/symbol-search";
-import { groupTitle } from "../../lib/i18n";
+import { $lang, groupTitle, loadNames, tc } from "../../lib/i18n";
 import { useT } from "../../lib/useT";
+
+if (typeof document !== "undefined") await loadNames($lang.get());
 
 const RECENT_KEY = "lee:recent";
 function loadRecent(): string[] {
@@ -27,10 +29,18 @@ function SymbolPalette({ onInsert }: { onInsert: (text: string) => void }) {
   const [recent, setRecent] = useState<string[]>(loadRecent);
 
   const items = useMemo(() => {
-    if (query.trim()) return searchSymbols(ALL, query);
+    if (query.trim()) {
+      const hits = searchSymbols(ALL, query);
+      const lower = query.trim().toLowerCase();
+      if (lang !== "en" && lower.length >= 2) {
+        const seen = new Set(hits.map((h) => h.latex));
+        for (const s of ALL) if (!seen.has(s.latex) && tc(lang, s.name).toLowerCase().includes(lower)) { seen.add(s.latex); hits.push(s); }
+      }
+      return hits;
+    }
     if (group === "recent") return recent.map((r) => ALL.find((i) => (i.insert ?? i.latex) === r)).filter(Boolean) as typeof ALL;
     return SYMBOL_GROUPS.find((g) => g.id === group)?.items ?? [];
-  }, [query, group, recent]);
+  }, [query, group, recent, lang]);
 
   function pick(text: string) {
     onInsert(text);
@@ -69,8 +79,8 @@ function SymbolPalette({ onInsert }: { onInsert: (text: string) => void }) {
           return (
           <button
             key={`${i.latex}#${n}`}
-            title={`${i.name}  ${i.insert ?? i.latex}`}
-            aria-label={t("pal.insert", { name: i.name })}
+            title={`${tc(lang, i.name)}  ${i.insert ?? i.latex}`}
+            aria-label={t("pal.insert", { name: tc(lang, i.name) })}
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => pick(i.insert ?? i.latex)}
             className={`grid h-14 min-w-0 place-items-center overflow-hidden rounded-sm border border-hairline bg-elevated px-1 text-ink hover:border-ink ${len > 22 ? "col-span-full" : len > 9 ? "col-span-2" : ""}`}

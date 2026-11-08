@@ -239,6 +239,13 @@ export const ui: Dict = {
   "err.retry": "重试",
   "err.stuck": "仍然无法解决？",
   "err.contact": "联系我们",
+  "align.switchAria": "对齐开关",
+  "align.tipOn": "对齐：开",
+  "align.tipOff": "对齐：关",
+  "zoom.aria": "输出缩放",
+  "zoom.tip": "缩放（双击重置）",
+  "lib.share": "分享公式链接",
+  "lib.moreOptions": "更多选项",
 };
 
 /** Data-table strings (example titles, tools, colours) keyed by their English text. */

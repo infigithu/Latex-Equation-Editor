@@ -255,4 +255,11 @@ export const ui = {
   "err.retry": "Try again",
   "err.stuck": "Still stuck?",
   "err.contact": "Contact us",
+  "align.switchAria": "Alignment switch",
+  "align.tipOn": "Alignment: on",
+  "align.tipOff": "Alignment: off",
+  "zoom.aria": "Output zoom",
+  "zoom.tip": "Zoom (double-click to reset)",
+  "lib.share": "Share equation link",
+  "lib.moreOptions": "More options",
 };

@@ -239,6 +239,13 @@ export const ui: Dict = {
   "err.retry": "다시 시도",
   "err.stuck": "여전히 해결되지 않으셨나요?",
   "err.contact": "문의하기",
+  "align.switchAria": "정렬 스위치",
+  "align.tipOn": "정렬: 켜짐",
+  "align.tipOff": "정렬: 꺼짐",
+  "zoom.aria": "출력 확대/축소",
+  "zoom.tip": "확대/축소(더블클릭하여 초기화)",
+  "lib.share": "수식 링크 공유",
+  "lib.moreOptions": "더 보기",
 };
 
 /** Data-table strings (example titles, tools, colours) keyed by their English text. */

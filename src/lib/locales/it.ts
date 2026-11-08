@@ -239,6 +239,13 @@ export const ui: Dict = {
   "err.retry": "Riprova",
   "err.stuck": "Hai ancora problemi?",
   "err.contact": "Contattaci",
+  "align.switchAria": "Interruttore di allineamento",
+  "align.tipOn": "Allineamento: attivo",
+  "align.tipOff": "Allineamento: disattivato",
+  "zoom.aria": "Zoom del risultato",
+  "zoom.tip": "Zoom (doppio clic per ripristinare)",
+  "lib.share": "Condividi il link dell’equazione",
+  "lib.moreOptions": "Altre opzioni",
 };
 
 /** Data-table strings (example titles, tools, colours) keyed by their English text. */

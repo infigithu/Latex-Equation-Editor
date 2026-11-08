@@ -239,6 +239,13 @@ export const ui: Dict = {
   "err.retry": "حاول مرة أخرى",
   "err.stuck": "هل ما زلت تواجه مشكلة؟",
   "err.contact": "اتصل بنا",
+  "align.switchAria": "مفتاح المحاذاة",
+  "align.tipOn": "المحاذاة: مفعّلة",
+  "align.tipOff": "المحاذاة: معطّلة",
+  "zoom.aria": "تكبير الناتج",
+  "zoom.tip": "التكبير (انقر مرتين لإعادة الضبط)",
+  "lib.share": "مشاركة رابط المعادلة",
+  "lib.moreOptions": "المزيد من الخيارات",
 };
 
 /** Data-table strings (example titles, tools, colours) keyed by their English text. */

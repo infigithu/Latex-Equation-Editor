@@ -1,7 +1,7 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { SYMBOL_CATEGORIES } from "../../lib/symbol-categories";
 import { searchSymbols } from "../../lib/symbol-search";
-import { translate, type Key } from "../../lib/i18n";
+import { loadNames, tc, translate, $lang, type Key } from "../../lib/i18n";
 import type { Sym } from "../../lib/symbols";
 import { LangContext, useT } from "../../lib/useT";
 import type { Lang } from "../../lib/locales";
@@ -14,7 +14,10 @@ const VIEW_KEY = "lee:symView";
 const TOTAL = new Set(SYMBOL_CATEGORIES.flatMap((c) => c.items.map((i) => i.latex))).size;
 
 const codeOf = (s: Sym) => s.insert ?? s.latex;
-const nameOf = (s: Sym) => s.name.charAt(0).toUpperCase() + s.name.slice(1);
+// Hydrate only once this page language's symbol names are available.
+if (typeof document !== "undefined") await loadNames($lang.get());
+
+const nameOf = (s: Sym, lang: string) => { const n = tc(lang, s.name); return n.charAt(0).toUpperCase() + n.slice(1); };
 /** Rough visible length of a LaTeX string (commands count as one glyph). */
 const visLen = (l: string) => l.replace(/\\(begin|end)\{[^}]*\}/g, "").replace(/\\[a-zA-Z]+/g, "x").replace(/[{}\s^_&]/g, "").length;
 
@@ -44,7 +47,8 @@ const CheckIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
 const Tile = memo(function Tile({ s, copied, onCopy, t }: { s: Sym; copied: boolean; onCopy: (code: string) => void; t: T }) {
   const code = codeOf(s);
   const len = visLen(s.latex);
-  const name = nameOf(s);
+  const { lang } = useT();
+  const name = nameOf(s, lang);
   const span = len > 22 ? "col-span-full sm:col-span-4" : len > 9 ? "col-span-2" : "";
 
   const nameSize =
@@ -94,13 +98,14 @@ const Tile = memo(function Tile({ s, copied, onCopy, t }: { s: Sym; copied: bool
 
 /** Reference-table row: symbol | code + name | copy. The whole row copies. */
 const Row = memo(function Row({ s, copied, onCopy, t }: { s: Sym; copied: boolean; onCopy: (code: string) => void; t: T }) {
+  const { lang } = useT();
   const code = codeOf(s);
   return (
     <li className="border-t border-hairline md:odd:border-r">
       <button
         type="button"
         onClick={() => onCopy(code)}
-        aria-label={`${nameOf(s)}: ${t("sym.copy", { code })}`}
+        aria-label={`${nameOf(s, lang)}: ${t("sym.copy", { code })}`}
         className="group grid w-full grid-cols-[88px_minmax(0,1fr)_28px] items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-hairline-soft"
       >
         <span className="grid h-10 place-items-center overflow-hidden text-ink">
@@ -108,7 +113,7 @@ const Row = memo(function Row({ s, copied, onCopy, t }: { s: Sym; copied: boolea
         </span>
         <span className="min-w-0">
           <code className="block break-all font-mono text-[13px] leading-5 text-ink">{code}</code>
-          <span className="block truncate text-[12px] leading-4 text-mute">{nameOf(s)}</span>
+          <span className="block truncate text-[12px] leading-4 text-mute">{nameOf(s, lang)}</span>
         </span>
         <span className={`grid h-7 w-7 place-items-center rounded-sm transition-colors ${copied ? "text-ink" : "text-faint group-hover:text-ink"}`}>
           {copied ? <CheckIcon /> : <CopyIcon />}
@@ -228,8 +233,14 @@ function SymbolsInner() {
         for (const s of c.items) if (!seen.has(s.latex)) { seen.add(s.latex); hits.push(s); }
       }
     }
+    // Names match in the current language too ("Integral", "Wurzel", "根号"…).
+    if (lang !== "en" && lower.length >= 2) {
+      const seen = new Set(hits.map((h) => h.latex));
+      for (const c of pool) for (const s of c.items)
+        if (!seen.has(s.latex) && tc(lang, s.name).toLowerCase().includes(lower)) { seen.add(s.latex); hits.push(s); }
+    }
     return [{ id: "results", title: t("sym.results", { n: hits.length }), count: undefined, items: hits }];
-  }, [query, cat, t]);
+  }, [query, cat, t, lang]);
 
   const catButton = (id: string, label: string, count: number, chip: boolean) => {
     const active = cat === id;

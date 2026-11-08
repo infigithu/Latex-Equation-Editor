@@ -239,6 +239,13 @@ export const ui: Dict = {
   "err.retry": "Prøv igen",
   "err.stuck": "Sidder du stadig fast?",
   "err.contact": "Kontakt os",
+  "align.switchAria": "Justeringskontakt",
+  "align.tipOn": "Justering: til",
+  "align.tipOff": "Justering: fra",
+  "zoom.aria": "Zoom af resultatet",
+  "zoom.tip": "Zoom (dobbeltklik for at nulstille)",
+  "lib.share": "Del link til ligningen",
+  "lib.moreOptions": "Flere muligheder",
 };
 
 /** Data-table strings (example titles, tools, colours) keyed by their English text. */
