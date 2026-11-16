@@ -1,5 +1,5 @@
 // Network-first for pages, cache-first for static assets; enables offline use after the first visit.
-const CACHE = "lee-v2";
+const CACHE = "lee-v3";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) =>
   e.waitUntil(
