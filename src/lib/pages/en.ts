@@ -5,17 +5,17 @@ import { ALIGNED_CODE, ALIGNED_MATH, CHEM, EULER } from "./shared";
 export const pages: PageContent = {
   meta: {
     home: {
-      title: "Free Online LaTeX Equation Editor – Equation to LaTeX Converter",
+      title: "Online LaTeX Equation Editor – Free Equation Generator",
       description: "Free online LaTeX equation editor and equation to LaTeX converter. Write math, preview live, copy LaTeX code, or export LaTeX to PNG and SVG. No login.",
       keywords: "latex equation editor, online latex equation editor, equation to latex converter, latex equation generator, latex code generator, latex editor online, free latex editor, latex equation to image, latex to png, latex to svg, latex math symbols",
     },
     symbols: {
-      title: "LaTeX Symbols List – Math Symbols, Greek Letters, Arrows & More",
+      title: "LaTeX Symbols List – Math Symbols, Greek Letters & Arrows",
       description: "Searchable LaTeX symbols list with commands for Greek letters, arrows, operators, subset and forall symbols, special characters and chemistry. Click to copy.",
       keywords: "latex symbols, latex symbols list, latex math symbols, math symbols latex, latex symbols table, latex greek letters, latex arrows, latex operators, latex special characters, subset symbol latex, forall latex, latex chemistry symbols",
     },
     examples: {
-      title: "LaTeX Equation Examples – Aligned, Multiline & Chemical Formulas",
+      title: "LaTeX Equation Examples – Aligned, Multiline & Chemical",
       description: "Copy-ready LaTeX equation examples from math, physics, statistics and chemistry, including aligned and multiline equations. Open any in the online editor.",
       keywords: "latex equation examples, latex align equations, latex multiline equation, latex chemical equation, latex equation generator",
     },

@@ -9,7 +9,7 @@ export const pages: PageContent = {
       keywords: "latex formeleditor, latex formel editor online, formel in latex umwandeln, latex formeln erstellen, latex formel generator, latex editor online kostenlos, latex formel als bild, latex in png umwandeln, latex zu svg, latex mathe symbole",
     },
     symbols: {
-      title: "LaTeX Symbole Liste – Mathe-Symbole, griechische Buchstaben, Pfeile",
+      title: "LaTeX Symbole Liste – Mathe-Symbole, griechische Buchstaben",
       description: "Durchsuchbare LaTeX-Symbolliste mit Befehlen für griechische Buchstaben, Pfeile, Operatoren, Teilmenge, Allquantor, Sonderzeichen und Chemie. Zum Kopieren anklicken.",
       keywords: "latex symbole, latex symbole liste, latex mathe symbole, latex symbole tabelle, latex griechische buchstaben, latex pfeile, latex operatoren, latex sonderzeichen, teilmenge latex, für alle latex, latex chemie symbole",
     },

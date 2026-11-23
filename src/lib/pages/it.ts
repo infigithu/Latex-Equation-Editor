@@ -9,12 +9,12 @@ export const pages: PageContent = {
       keywords: "editor di equazioni latex, editor latex online, convertitore equazioni in latex, generatore di formule latex, generatore di codice latex, editor latex gratis, equazione latex in immagine, latex in png, latex in svg, simboli matematici latex",
     },
     symbols: {
-      title: "Simboli LaTeX – Elenco di simboli matematici, lettere greche e frecce",
+      title: "Simboli LaTeX – Simboli matematici, lettere greche e frecce",
       description: "Elenco ricercabile di simboli LaTeX: lettere greche, frecce, operatori, sottoinsieme, «per ogni», caratteri speciali e chimica. Clicca per copiare.",
       keywords: "simboli latex, elenco simboli latex, simboli matematici latex, tabella simboli latex, lettere greche latex, frecce latex, operatori latex, caratteri speciali latex, simbolo sottoinsieme latex, per ogni latex, simboli chimica latex",
     },
     examples: {
-      title: "Esempi di equazioni LaTeX – Allineate, su più righe e chimiche",
+      title: "Esempi di equazioni LaTeX – Allineate, multiriga, chimiche",
       description: "Esempi di equazioni LaTeX pronti da copiare di matematica, fisica, statistica e chimica, comprese equazioni allineate e su più righe. Aprili nell’editor online.",
       keywords: "esempi equazioni latex, allineare equazioni latex, equazione su più righe latex, equazione chimica latex, generatore di equazioni latex",
     },

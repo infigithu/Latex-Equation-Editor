@@ -9,12 +9,12 @@ export const pages: PageContent = {
       keywords: "editor de ecuaciones latex, editor latex online, convertidor de ecuaciones a latex, generador de fórmulas latex, generador de código latex, editor latex gratis, ecuación latex a imagen, latex a png, latex a svg, símbolos matemáticos latex",
     },
     symbols: {
-      title: "Símbolos LaTeX – Lista de símbolos matemáticos, letras griegas y flechas",
+      title: "Símbolos LaTeX – Lista de símbolos matemáticos y griegos",
       description: "Lista de símbolos LaTeX con buscador: letras griegas, flechas, operadores, subconjunto, «para todo», caracteres especiales y química. Haz clic para copiar.",
       keywords: "símbolos latex, lista de símbolos latex, símbolos matemáticos latex, tabla de símbolos latex, letras griegas latex, flechas latex, operadores latex, caracteres especiales latex, símbolo subconjunto latex, para todo latex, símbolos química latex",
     },
     examples: {
-      title: "Ejemplos de ecuaciones LaTeX – Alineadas, multilínea y químicas",
+      title: "Ejemplos LaTeX – Ecuaciones alineadas, multilínea y químicas",
       description: "Ejemplos de ecuaciones LaTeX listos para copiar de matemáticas, física, estadística y química, incluidas ecuaciones alineadas y multilínea. Ábrelos en el editor online.",
       keywords: "ejemplos de ecuaciones latex, alinear ecuaciones latex, ecuación multilínea latex, ecuación química latex, generador de ecuaciones latex",
     },

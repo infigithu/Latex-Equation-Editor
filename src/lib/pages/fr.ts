@@ -9,12 +9,12 @@ export const pages: PageContent = {
       keywords: "éditeur d’équations latex, éditeur latex en ligne, convertisseur équation latex, générateur de formules latex, générateur de code latex, éditeur latex gratuit, formule latex en image, latex vers png, latex vers svg, symboles mathématiques latex",
     },
     symbols: {
-      title: "Symboles LaTeX – Liste des symboles maths, lettres grecques, flèches",
+      title: "Symboles LaTeX – Symboles maths, lettres grecques, flèches",
       description: "Liste consultable des symboles LaTeX : lettres grecques, flèches, opérateurs, inclusion, quantificateur « pour tout », caractères spéciaux et chimie. Cliquez pour copier.",
       keywords: "symboles latex, liste des symboles latex, symboles mathématiques latex, tableau des symboles latex, lettres grecques latex, flèches latex, opérateurs latex, caractères spéciaux latex, symbole inclusion latex, pour tout latex, symboles chimie latex",
     },
     examples: {
-      title: "Exemples d’équations LaTeX – Alignées, multilignes, chimiques",
+      title: "Exemples LaTeX – Équations alignées, multilignes, chimiques",
       description: "Exemples d’équations LaTeX prêts à copier en maths, physique, statistiques et chimie, dont des équations alignées et multilignes. Ouvrez-les dans l’éditeur en ligne.",
       keywords: "exemples équations latex, aligner équations latex, équation multiligne latex, équation chimique latex, générateur d’équations latex",
     },

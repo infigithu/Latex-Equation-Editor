@@ -9,7 +9,7 @@ export const pages: PageContent = {
       keywords: "latex redigerare online, latex ekvationseditor, ekvation till latex, latex formelgenerator, latex kodgenerator, gratis latex editor, latex ekvation som bild, latex till png, latex till svg, matematiska symboler latex",
     },
     symbols: {
-      title: "LaTeX-symboler – Lista över matematiska symboler, grekiska bokstäver och pilar",
+      title: "LaTeX-symboler – Mattesymboler, grekiska bokstäver och pilar",
       description: "Sökbar lista över LaTeX-symboler: grekiska bokstäver, pilar, operatorer, delmängd, ”för alla”, specialtecken och kemi. Klicka för att kopiera.",
       keywords: "latex symboler, latex symbollista, matematiska symboler latex, latex symboltabell, grekiska bokstäver latex, pilar latex, operatorer latex, specialtecken latex, delmängd latex, för alla latex, kemisymboler latex",
     },

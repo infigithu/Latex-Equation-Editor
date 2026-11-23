@@ -9,12 +9,12 @@ export const pages: PageContent = {
       keywords: "latex editor online, latex ligningseditor, ligning til latex, latex formelgenerator, latex kodegenerator, gratis latex editor, latex ligning som billede, latex til png, latex til svg, matematiske symboler latex",
     },
     symbols: {
-      title: "LaTeX-symboler – Liste over matematiske symboler, græske bogstaver og pile",
+      title: "LaTeX-symboler – Matematiske tegn, græske bogstaver, pile",
       description: "Søgbar liste over LaTeX-symboler: græske bogstaver, pile, operatorer, delmængde, »for alle«, specialtegn og kemi. Klik for at kopiere.",
       keywords: "latex symboler, latex symbolliste, matematiske symboler latex, latex symboltabel, græske bogstaver latex, pile latex, operatorer latex, specialtegn latex, delmængde latex, for alle latex, kemisymboler latex",
     },
     examples: {
-      title: "LaTeX-eksempler – Justerede, flerlinjede og kemiske ligninger",
+      title: "LaTeX-eksempler – Justerede, flerlinjede, kemiske ligninger",
       description: "Færdige LaTeX-eksempler til at kopiere inden for matematik, fysik, statistik og kemi, også justerede og flerlinjede ligninger. Åbn dem i editoren online.",
       keywords: "latex eksempler, justere ligninger latex, flerlinjet ligning latex, kemisk ligning latex, latex formelgenerator",
     },

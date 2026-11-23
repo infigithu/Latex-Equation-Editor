@@ -9,12 +9,12 @@ export const pages: PageContent = {
       keywords: "latex editor online, latex likningseditor, likning til latex, latex formelgenerator, latex kodegenerator, gratis latex editor, latex likning som bilde, latex til png, latex til svg, matematiske symboler latex",
     },
     symbols: {
-      title: "LaTeX-symboler – Liste over matematiske symboler, greske bokstaver og piler",
+      title: "LaTeX-symboler – Matematiske tegn, greske bokstaver, piler",
       description: "Søkbar liste over LaTeX-symboler: greske bokstaver, piler, operatorer, delmengde, «for alle», spesialtegn og kjemi. Klikk for å kopiere.",
       keywords: "latex symboler, latex symbolliste, matematiske symboler latex, latex symboltabell, greske bokstaver latex, piler latex, operatorer latex, spesialtegn latex, delmengde latex, for alle latex, kjemisymboler latex",
     },
     examples: {
-      title: "LaTeX-eksempler – Justerte, flerlinjers og kjemiske likninger",
+      title: "LaTeX-eksempler – Justerte, flerlinjers, kjemiske likninger",
       description: "Ferdige LaTeX-eksempler å kopiere innen matematikk, fysikk, statistikk og kjemi, også justerte og flerlinjers likninger. Åpne dem i redigeringen online.",
       keywords: "latex eksempler, justere likninger latex, flerlinjers likning latex, kjemisk likning latex, latex formelgenerator",
     },

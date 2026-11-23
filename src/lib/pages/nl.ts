@@ -9,12 +9,12 @@ export const pages: PageContent = {
       keywords: "latex editor online, latex formule editor, formule naar latex, latex vergelijking maken, latex code generator, gratis latex editor, latex formule als afbeelding, latex naar png, latex naar svg, wiskundige symbolen latex",
     },
     symbols: {
-      title: "LaTeX-symbolen – Lijst met wiskundige symbolen, Griekse letters en pijlen",
+      title: "LaTeX-symbolen – Wiskundesymbolen, Griekse letters en pijlen",
       description: "Doorzoekbare lijst met LaTeX-symbolen: Griekse letters, pijlen, operatoren, deelverzameling, ‘voor alle’, speciale tekens en scheikunde. Klik om te kopiëren.",
       keywords: "latex symbolen, latex symbolen lijst, wiskundige symbolen latex, latex symbolentabel, griekse letters latex, pijlen latex, operatoren latex, speciale tekens latex, deelverzameling latex, voor alle latex, scheikunde symbolen latex",
     },
     examples: {
-      title: "LaTeX-voorbeelden – Uitgelijnde, meerregelige en chemische vergelijkingen",
+      title: "LaTeX-voorbeelden – Meerregelige en chemische vergelijkingen",
       description: "Direct te kopiëren LaTeX-voorbeelden uit wiskunde, natuurkunde, statistiek en scheikunde, ook uitgelijnde en meerregelige vergelijkingen. Open ze in de online editor.",
       keywords: "latex voorbeelden, latex vergelijkingen uitlijnen, latex meerregelige vergelijking, latex chemische vergelijking, latex formule generator",
     },
