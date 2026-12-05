@@ -102,9 +102,22 @@ public/               # Icons, manifests, KaTeX fonts, service worker
 
 Latex Equation Editor has no accounts and no backend that stores your data. Your equations, library, and settings live in your browser's local storage and never leave your device. See the [privacy policy](https://latexequationeditor.com/privacy) for details.
 
+## Built with Claude Code
+
+This project went from an empty Astro template to a live, 14-language product in about four weeks (November 2026). I built it with [Claude Code](https://claude.com/claude-code) as my pair programmer. I set the product direction, design and priorities; Claude Code worked in the codebase with me to implement, debug and refactor.
+
+Milestones from the commit history:
+
+- **Editor core:** three synced panes (CodeMirror, MathLive, KaTeX), a custom tooltip system, inline error highlighting, resizable output and a zoom control.
+- **Internationalization:** UI and page content in 14 languages, all 875 symbol names translated into 13 languages, right-to-left support for Arabic, and per-language URLs with hreflang.
+- **Performance:** MathLive is code-split and lazy-loaded, the editor is pre-rendered as a static shell, and stylesheets are inlined for a faster first paint.
+- **Quality and SEO:** TypeScript and `astro check` errors resolved, a generated multilingual sitemap, and page titles tuned for search.
+
+[`CLAUDE.md`](CLAUDE.md) holds the project context Claude Code works from: the architecture, the i18n rules and the conventions that keep changes consistent across 14 languages.
+
 ## Acknowledgements
 
-Built with [Claude Code](https://claude.com/claude-code). Math rendering by KaTeX, visual editing by MathLive, and code editing by CodeMirror.
+Math rendering by [KaTeX](https://katex.org), visual editing by [MathLive](https://cortexjs.io/mathlive/), and code editing by [CodeMirror](https://codemirror.net).
 
 ## License
 
